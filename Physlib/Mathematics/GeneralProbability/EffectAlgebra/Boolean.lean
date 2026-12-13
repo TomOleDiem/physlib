@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 Tom Diem. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tom Diem
+-/
+module
+
+public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.Basic
+public import Mathlib.Data.Finset.BooleanAlgebra
+public import Mathlib.Data.Fintype.Powerset
+
+/-!
+# Boolean events and saturated addition
+Four classical events test the subtraction axioms for effect algebras.
+
+## i. Overview
+Events are finite subsets of two outcomes. Addition is disjoint union when defined
+and the whole outcome space otherwise. Subtraction is set difference.
+
+## ii. Key results
+* `not_orderedSub`: the saturated addition does not admit the global subtraction adjunction.
+
+## iii. Table of contents
+* A. Boolean events
+* B. The subtraction obstruction
+
+## iv. References
+No external references.
+-/
+
+@[expose] public section
+
+namespace GeneralProbability.BooleanEvent
+
+/-! ## A. Boolean events -/
+
+/-- Classical events on two outcomes with saturated disjoint-union addition. -/
+def Event : Type := Finset Bool
+
+instance : Fintype Event := inferInstanceAs (Fintype (Finset Bool))
+instance : DecidableEq Event := inferInstanceAs (DecidableEq (Finset Bool))
+instance : PartialOrder Event := inferInstanceAs (PartialOrder (Finset Bool))
+instance : DecidableLE Event := inferInstanceAs (DecidableLE (Finset Bool))
+instance : Zero Event := ⟨(∅ : Finset Bool)⟩
+instance : One Event := ⟨Finset.univ⟩
+instance : Compl Event := ⟨(compl : Finset Bool → Finset Bool)⟩
+instance : Sub Event := ⟨(SDiff.sdiff : Finset Bool → Finset Bool → Finset Bool)⟩
+
+/-- Disjoint union extended by the whole outcome space on overlapping events. -/
+def saturatedUnion (a b : Finset Bool) : Finset Bool :=
+  if Disjoint a b then a ∪ b else Finset.univ
+
+instance : Add Event := ⟨saturatedUnion⟩
+
+instance : AddCommMonoid Event where
+  add_assoc := by decide
+  zero_add := by decide
+  add_zero := by decide
+  add_comm := by decide
+  nsmul := nsmulRec
+
+/-- The event containing the first outcome. -/
+def p : Event := ({false} : Finset Bool)
+
+/-- The event containing the second outcome. -/
+def q : Event := ({true} : Finset Bool)
+
+lemma p_add_p : p + p = 1 := by decide
+
+lemma one_sub_p : 1 - p = q := by decide
+
+lemma not_q_le_p : ¬q ≤ p := by decide
+
+/-! ## B. The subtraction obstruction -/
+
+/-- The global adjunction fails at the whole space and two copies of the first event. -/
+lemma not_sub_le_iff_right : ¬∀ a b c : Event, a - b ≤ c ↔ a ≤ c + b := by
+  intro h
+  have hqp := (h 1 p p).mpr (by rw [p_add_p])
+  rw [one_sub_p] at hqp
+  exact not_q_le_p hqp
+
+/-- The chosen Boolean operations cannot have the subtraction instance derived by the PR. -/
+lemma not_orderedSub : ¬Nonempty (OrderedSub Event) := by
+  rintro ⟨h⟩
+  exact not_sub_le_iff_right h.tsub_le_iff_right
+
+end GeneralProbability.BooleanEvent

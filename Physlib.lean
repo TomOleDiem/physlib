@@ -208,6 +208,7 @@ public import Physlib.Mathematics.ForMathlib.TestFunction
 public import Physlib.Mathematics.ForMathlib.Trigonometry.SinSq
 public import Physlib.Mathematics.ForMathlib.Trigonometry.Tanh
 public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.Basic
+public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.Boolean
 public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.Nonneg
 public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.UnitInterval
 public import Physlib.Mathematics.GeneralProbability.OrderUnitSpace
