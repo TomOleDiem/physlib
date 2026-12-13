@@ -85,4 +85,18 @@ lemma not_orderedSub : ¬Nonempty (OrderedSub Event) := by
   rintro ⟨h⟩
   exact not_sub_le_iff_right h.tsub_le_iff_right
 
+/-- No instance of Daniel's original class can extend these Boolean operations and order. -/
+lemma not_compatible_effectAlgebra : ¬∃ inst : EffectAlgebra Event,
+    inst.toGeneralizedEffectAlgebra.toAddCommMonoid = instAddCommMonoidEvent ∧
+      inst.toGeneralizedEffectAlgebra.toSub = instSubEvent ∧
+      inst.toGeneralizedEffectAlgebra.toPartialOrder = instPartialOrderEvent := by
+  rintro ⟨inst, hadd, hsub, horder⟩
+  rcases inst with @⟨parent, one, htop, hcancel'⟩
+  rcases parent with @⟨monoid, sub, order, hzero, hres, hcancel⟩
+  have hm : monoid = instAddCommMonoidEvent := hadd
+  have hs : sub = instSubEvent := hsub
+  have ho : order = instPartialOrderEvent := horder
+  subst monoid sub order
+  exact not_sub_le_iff_right hres
+
 end GeneralProbability.BooleanEvent
