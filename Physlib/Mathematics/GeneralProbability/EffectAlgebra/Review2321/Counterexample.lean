@@ -66,25 +66,25 @@ instance : AddCommMonoid Event where
   nsmul := nsmulRec
 
 /-- The event containing the first outcome. -/
-def p : Event := ({false} : Finset Bool)
+def firstEvent : Event := ({false} : Finset Bool)
 
 /-- The event containing the second outcome. -/
-def q : Event := ({true} : Finset Bool)
+def secondEvent : Event := ({true} : Finset Bool)
 
-lemma p_add_p : p + p = 1 := by decide
+lemma firstEvent_add_self : firstEvent + firstEvent = 1 := by decide
 
-lemma one_sub_p : 1 - p = q := by decide
+lemma one_sub_firstEvent : 1 - firstEvent = secondEvent := by decide
 
-lemma not_q_le_p : ¬q ≤ p := by decide
+lemma not_secondEvent_le_firstEvent : ¬secondEvent ≤ firstEvent := by decide
 
 /-! ## B. The subtraction obstruction -/
 
 /-- The global adjunction fails at the whole space and two copies of the first event. -/
 lemma not_sub_le_iff_right : ¬∀ a b c : Event, a - b ≤ c ↔ a ≤ c + b := by
   intro h
-  have hqp := (h 1 p p).mpr (by rw [p_add_p])
-  rw [one_sub_p] at hqp
-  exact not_q_le_p hqp
+  have hqp := (h 1 firstEvent firstEvent).mpr (by rw [firstEvent_add_self])
+  rw [one_sub_firstEvent] at hqp
+  exact not_secondEvent_le_firstEvent hqp
 
 /-- The chosen Boolean operations cannot have the subtraction instance derived by the PR. -/
 lemma not_orderedSub : ¬Nonempty (OrderedSub Event) := by

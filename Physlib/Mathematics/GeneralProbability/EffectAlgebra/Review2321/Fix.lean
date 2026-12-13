@@ -23,6 +23,8 @@ is derived from order and complement. Undefined sums are assigned one and undefi
 differences are assigned zero. No global subtraction adjunction is required.
 This is a proposed replacement for the definition in PR 2321. The shared interval
 construction at the end needs no lattice order and supplies the quantum example.
+The partial-sum laws are proved below. A converse construction from an independent
+partial effect algebra definition is not formalized here.
 
 ## ii. Key results
 * `hasSum_assoc`: restriction to orthogonal inputs satisfies partial associativity.

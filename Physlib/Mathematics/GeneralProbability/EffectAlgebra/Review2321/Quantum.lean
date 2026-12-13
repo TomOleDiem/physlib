@@ -16,6 +16,8 @@ Positive semidefinite matrix order supplies the third effect algebra example.
 Effects are matrices between zero and the identity in positive semidefinite order.
 Such matrices are automatically Hermitian. Saturation tests the entire matrix sum
 or difference. No simultaneous diagonalization is assumed.
+An effect represents one outcome of a quantum measurement. Orthogonality here means
+that two outcomes can be summed in a measurement; it does not mean their product is zero.
 
 ## ii. Key results
 * `le_iff_eigenvalues_nonneg`: order is tested on eigenvalues of the matrix difference.
