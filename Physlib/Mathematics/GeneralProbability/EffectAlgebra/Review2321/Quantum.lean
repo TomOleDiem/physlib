@@ -43,6 +43,7 @@ variable (n : Type*) [DecidableEq n]
 /-- Quantum effects on a finite dimensional complex space. -/
 abbrev Effect : Type _ := OrderInterval.Effect (Matrix n n ℂ)
 
+/-- Classical decidability of positive semidefinite order for the mathematical model. -/
 noncomputable scoped instance : DecidableLE (Matrix n n ℂ) := Classical.decRel _
 
 variable {n}

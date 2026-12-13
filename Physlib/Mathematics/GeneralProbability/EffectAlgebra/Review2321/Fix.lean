@@ -89,6 +89,7 @@ lemma compl_antitone : Antitone (compl : E → E) := by
 /-- Two effects are orthogonal when their partial sum is defined. -/
 def perp (a b : E) : Prop := a ≤ bᶜ
 
+/-- Orthogonality notation for effects whose partial sum is defined. -/
 scoped infixl:65 " ⟂ " => perp
 
 lemma perp_comm_iff (a b : E) : a ⟂ b ↔ b ⟂ a :=

@@ -36,6 +36,7 @@ open scoped GeneralProbability.Icc
 
 /-! ## A. The real unit interval -/
 
+/-- Complement on the real unit interval reuses its existing subtraction. -/
 scoped instance : Compl (Icc (0 : ℝ) 1) where
   compl a := 1 - a
 
