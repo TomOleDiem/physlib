@@ -10,19 +10,20 @@ public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.Data.Fintype.Powerset
 
 /-!
-# Boolean events and saturated addition
+# Boolean counterexample to the global subtraction axiom
 Four classical events test the subtraction axioms for effect algebras.
 
 ## i. Overview
 Events are finite subsets of two outcomes. Addition is disjoint union when defined
-and the whole outcome space otherwise. Subtraction is set difference.
+and the whole outcome space otherwise. Subtraction is set difference on comparable
+events and zero otherwise.
 
 ## ii. Key results
 * `not_orderedSub`: the saturated addition does not admit the global subtraction adjunction.
 
 ## iii. Table of contents
-* A. Boolean events
-* B. The subtraction obstruction
+- A. Boolean events
+- B. The subtraction obstruction
 
 ## iv. References
 No external references.
@@ -44,7 +45,12 @@ instance : DecidableLE Event := inferInstanceAs (DecidableLE (Finset Bool))
 instance : Zero Event := ⟨(∅ : Finset Bool)⟩
 instance : One Event := ⟨Finset.univ⟩
 instance : Compl Event := ⟨(compl : Finset Bool → Finset Bool)⟩
-instance : Sub Event := ⟨(SDiff.sdiff : Finset Bool → Finset Bool → Finset Bool)⟩
+
+/-- Set difference extended by the empty event when the subtrahend is not contained. -/
+def saturatedDifference (a b : Finset Bool) : Finset Bool :=
+  if b ⊆ a then a \ b else ∅
+
+instance : Sub Event := ⟨saturatedDifference⟩
 
 /-- Disjoint union extended by the whole outcome space on overlapping events. -/
 def saturatedUnion (a b : Finset Bool) : Finset Bool :=

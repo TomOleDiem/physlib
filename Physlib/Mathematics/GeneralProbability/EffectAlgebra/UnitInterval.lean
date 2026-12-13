@@ -6,7 +6,7 @@ Authors: Daniel Morrison
 module
 
 public import Physlib.Mathematics.Truncated.UnitInterval
-public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.Convex
+public import Physlib.Mathematics.GeneralProbability.EffectAlgebra.Basic
 
 /-!
 
