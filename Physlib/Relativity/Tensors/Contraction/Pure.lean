@@ -269,7 +269,7 @@ lemma contrPCoeff_update_fst_smul {n : ℕ} [inst : DecidableEq (Fin n)] {c : Fi
     r * contrPCoeff i j hij (p.update i x) := by
   simp only [contrPCoeff, update_same, smul_tmul]
   repeat rw [Pure.update_diff]
-  simp only [tmul_smul, map_smul, smul_eq_mul]
+  · simp only [tmul_smul, map_smul, smul_eq_mul]
   all_goals grind
 
 @[simp]
@@ -280,7 +280,7 @@ lemma contrPCoeff_update_snd_smul {n : ℕ} [inst : DecidableEq (Fin n)] {c : Fi
     r * contrPCoeff i j hij (p.update j x) := by
   simp only [contrPCoeff, update_same, tmul_smul, map_smul]
   repeat rw [Pure.update_diff]
-  simp only [smul_eq_mul]
+  · simp only [smul_eq_mul]
   all_goals grind
 
 lemma contrPCoeff_dropPair {n : ℕ} {c : Fin (n + 1 + 1) → C}
@@ -349,7 +349,6 @@ noncomputable def contrP {n : ℕ} {c : Fin (n + 1 + 1) → C}
     S.Tensor (c ∘ succSuccAbove i j) :=
   (p.contrPCoeff i j hij) • (p.dropPair i j hij.1).toTensor
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 lemma contrP_update_add {n : ℕ} [inst : DecidableEq (Fin (n + 1 +1))] {c : Fin (n + 1 + 1) → C}
     (i j m : Fin (n + 1 + 1)) (hij : i ≠ j ∧ S.τ (c i) = c j)
@@ -361,7 +360,6 @@ lemma contrP_update_add {n : ℕ} [inst : DecidableEq (Fin (n + 1 +1))] {c : Fin
   · simp [contrP, add_smul]
   · simp [contrP]
 
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 lemma contrP_update_smul {n : ℕ} [inst : DecidableEq (Fin (n + 1 +1))] {c : Fin (n + 1 + 1) → C}
     (i j m : Fin (n + 1 + 1)) (hij : i ≠ j ∧ S.τ (c i) = c j)
@@ -395,7 +393,7 @@ lemma contrP_symm {n : ℕ} {c : Fin (n + 1 + 1) → C}
 /-- The multi-linear map formed by contracting a pair of indices of pure tensors. -/
 noncomputable def contrPMultilinear {n : ℕ} {c : Fin (n + 1 + 1) → C}
     (i j : Fin (n + 1 + 1)) (hij : i ≠ j ∧ S.τ (c i) = c j) :
-    MultilinearMap k (fun i => V (c i))
+    MultilinearMap (RingHom.id k) (fun i => V (c i))
       (S.Tensor (c ∘ succSuccAbove i j))where
   toFun p := contrP i j hij p
   map_update_add' p m x y := by

@@ -37,7 +37,8 @@ lemma constAbs_perm (S : (PureU1 n).Charges) (M :(FamilyPermutations n).group) :
     MonoidHom.coe_mk, OneHom.coe_mk, chargeMap_apply]
   refine Iff.intro (fun h i j => ?_) (fun h i j => h (M.invFun i) (M.invFun j))
   have h2 := h (M.toFun i) (M.toFun j)
-  simp only [Equiv.toFun_as_coe, Equiv.Perm.coe_inv, Equiv.symm_apply_apply] at h2
+  simp only [Equiv.toFun_as_coe, Equiv.Perm.coe_inv, Function.comp_apply,
+    Equiv.symm_apply_apply] at h2
   exact h2
 
 lemma constAbs_sort {S : (PureU1 n).Charges} (CA : ConstAbs S) : ConstAbs (sort S) := by
@@ -206,7 +207,7 @@ lemma AFL_odd_zero {A : (PureU1 (2 * n + 1)).LinSols} (h : ConstAbsSorted A.val)
   by_contra hn
   exact (AFL_odd_noBoundary h hn) (AFL_hasBoundary h hn)
 
-theorem AFL_odd (A : (PureU1 (2 * n + 1)).LinSols) (h : ConstAbsSorted A.val) :
+lemma AFL_odd (A : (PureU1 (2 * n + 1)).LinSols) (h : ConstAbsSorted A.val) :
     A = 0 := by
   apply ACCSystemLinear.LinSols.ext
   exact is_zero h (AFL_odd_zero h)
@@ -244,6 +245,7 @@ lemma AFL_even_below (A : (PureU1 (2 * n.succ)).LinSols) (h : ConstAbsSorted A.v
     rfl
   · exact AFL_even_below' h hA i
 
+set_option backward.isDefEq.respectTransparency false in
 lemma AFL_even_above' {A : (PureU1 (2 * n.succ)).LinSols} (h : ConstAbsSorted A.val)
     (hA : A.val (0 : Fin (2*n.succ)) ≠ 0) (i : Fin n.succ) :
     A.val (Fin.cast (split_equal n.succ) (Fin.natAdd n.succ i)) =
@@ -271,12 +273,12 @@ end ConstAbsSorted
 
 namespace ConstAbs
 
-theorem boundary_value_odd (S : (PureU1 (2 * n + 1)).LinSols) (hs : ConstAbs S.val) :
+lemma boundary_value_odd (S : (PureU1 (2 * n + 1)).LinSols) (hs : ConstAbs S.val) :
     S = 0 :=
   have hS := And.intro (constAbs_sort hs) (sort_sorted S.val)
   sortAFL_zero S (ConstAbsSorted.AFL_odd (sortAFL S) hS)
 
-theorem boundary_value_even (S : (PureU1 (2 * n.succ)).LinSols) (hs : ConstAbs S.val) :
+lemma boundary_value_even (S : (PureU1 (2 * n.succ)).LinSols) (hs : ConstAbs S.val) :
     VectorLikeEven S.val := by
   have hS := And.intro (constAbs_sort hs) (sort_sorted S.val)
   intro i

@@ -5,14 +5,11 @@ Authors: Joseph Tooby-Smith
 -/
 module
 
-public import Physlib.SpaceAndTime.Space.Basic
+public import Physlib.Meta.TODO.Basic
 public import Physlib.SpaceAndTime.Space.Origin
-public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Analysis.Calculus.ContDiff.WithLp
-public import Mathlib.Tactic.Cases
-public import Mathlib.Analysis.Calculus.FDeriv.WithLp
 /-!
 
 # The structure of a module on Space
@@ -257,6 +254,18 @@ instance {d} : InnerProductSpace ℝ (Space d) where
     simpa only [smul_vadd_zero, inner_vadd_zero, conj_trivial]
       using InnerProductSpace.smul_left v1 v2 a
 
+TODO "Sort out the `NormedSpace ℝ (Space d)` instance, which currently has to be made
+  explicit from the `InnerProductSpace ℝ (Space d)` instance to aid in typeclass search.
+  See Physlib.SpaceAndTime.WaveVectorSpace.Basic for how to do this using `InnerProductSpace.Core`."
+
+/-- The normed space structure on `Space d`, registered directly. It is definitionally the
+  one underlying the inner product space structure, but registering it as its own instance is
+  needed for typeclass search to find the operator-norm structure on `Space d →L[ℝ] ℝ`
+  (for example `NormSMulClass ℝ (Space d →L[ℝ] ℝ)`), which is not found when
+  `NormedSpace ℝ (Space d)` arises only as a nested subgoal through
+  `InnerProductSpace.toNormedSpace`. -/
+noncomputable instance {d} : NormedSpace ℝ (Space d) := InnerProductSpace.toNormedSpace
+
 lemma norm_smul_sphere {d : ℕ} (n : ↑(Metric.sphere (0 : Space d) 1))
     {r : ℝ} (hr : 0 ≤ r) :
     ‖(r • (n : Space d))‖ = r := by
@@ -469,6 +478,12 @@ lemma eval_contDiff {d n} (i : Fin d) :
   convert (coordCLM i).contDiff
   simp [coordCLM_apply, coord]
 
+@[fun_prop]
+lemma eval_hasTemperateGrowth {d} (i : Fin d) :
+    Function.HasTemperateGrowth (fun p : Space d => p i) := by
+  convert (coordCLM i).hasTemperateGrowth
+  simp [coordCLM_apply, coord]
+
 /-- The continuous linear equivalence between `Space d` and the corresponding `Pi` type. -/
 noncomputable def equivPi (d : ℕ) :
     Space d ≃L[ℝ] Π (_ : Fin d), ℝ := LinearEquiv.toContinuousLinearEquiv <|
@@ -617,14 +632,8 @@ lemma oneEquiv_symm_continuous :
 /-- The continuous linear equivalence between `Space 1` and `ℝ`. -/
 noncomputable def oneEquivCLE : Space 1 ≃L[ℝ] ℝ where
   toLinearEquiv := oneEquiv
-  continuous_toFun := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
-    erw [oneEquiv_coe]
-    fun_prop
-  continuous_invFun := by
-    simp only [LinearEquiv.invFun_eq_symm]
-    erw [oneEquiv_symm_coe]
-    fun_prop
+  continuous_toFun := oneEquiv.continuous
+  continuous_invFun := oneEquiv.symm.continuous
 
 open MeasureTheory
 lemma oneEquiv_measurableEmbedding : MeasurableEmbedding oneEquiv where
@@ -667,15 +676,16 @@ noncomputable def modelDiffeo {d} : Diffeomorph (𝓡 d) 𝓘(ℝ, Space d) (Spa
   right_inv _ := rfl
   contMDiff_toFun := by
     refine contMDiff_iff.mpr ⟨continuous_id', fun x y => ?_⟩
-    simpa [← Function.id_def, homEuclideanSpaceSpace] using by fun_prop
+    simpa [← Function.id_def, homEuclideanSpaceSpace, chartAt_self_eq] using by fun_prop
   contMDiff_invFun := by
     apply contMDiff_iff.mpr ⟨by simpa using by fun_prop, fun x y => ?_⟩
-    simpa [homEuclideanSpaceSpace] using by fun_prop
+    simpa [homEuclideanSpaceSpace, chartAt_self_eq] using by fun_prop
 
 @[simp]
 lemma modelDiffeo_apply {d : ℕ} (p : Space d) :
     modelDiffeo p = p := rfl
 
+set_option backward.isDefEq.respectTransparency false in
 open Manifold in
 /-- The derivative of `modelDiffeo` provides an equivalence between
   `Space d` and `EuclideanSpace ℝ (Fin d)`. This equivalences takes the basis
@@ -692,7 +702,7 @@ lemma basis_eq_mfderiv_modelDiffeo_single (d : ℕ) (μ : Fin d) (x : Space d) :
     CompTriple.comp_eq, modelWithCornersSelf_coe, Set.range_id,
     OpenPartialHomeomorph.coe_toPartialEquiv_symm, Homeomorph.toOpenPartialHomeomorph_symm_apply,
     fderivWithin_univ]
-  rw [if_pos (modelDiffeo.mdifferentiable (WithTop.top_ne_zero)).mdifferentiableAt]
+  rw [ite_eq_left (modelDiffeo.mdifferentiable (WithTop.top_ne_zero)).mdifferentiableAt]
   ext i
   have h := fderiv_space_components i ((⇑modelDiffeo ∘ ⇑(homEuclideanSpaceSpace d)))
     (by simpa [Function.comp_def, homEuclideanSpaceSpace] using by fun_prop)

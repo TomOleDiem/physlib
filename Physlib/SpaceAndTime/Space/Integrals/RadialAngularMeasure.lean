@@ -36,6 +36,7 @@ This file is equivalent to `invPowMeasure`, which will slowly be deprecated.
 
 ## iv. References
 
+* None.
 -/
 
 @[expose] public section
@@ -96,11 +97,9 @@ instance (d : ℕ) : SFinite (radialAngularMeasure (d := d)) := by
 lemma integral_radialAngularMeasure {d : ℕ} (f : Space d → F) :
     ∫ x, f x ∂radialAngularMeasure = ∫ x, (1 / ‖x‖ ^ (d - 1)) • f x := by
   dsimp [radialAngularMeasure]
-  erw [integral_withDensity_eq_integral_smul (by fun_prop)]
-  congr
-  funext x
-  simp only [one_div]
-  rw [NNReal.smul_def, Real.coe_toNNReal _ (by positivity)]
+  rw [Integration.integral_withDensity_ofReal_eq_integral_smul (by fun_prop)]
+  intro r
+  positivity
 
 lemma lintegral_radialMeasure {d : ℕ} (f : Space d → ENNReal) (hf : Measurable f) :
     ∫⁻ x, f x ∂radialAngularMeasure = ∫⁻ x, ENNReal.ofReal (1 / ‖x‖ ^ (d - 1)) * f x := by
@@ -144,15 +143,15 @@ lemma radialAngularMeasure_closedBall (r : ℝ) :
     rw [abs_of_nonneg (le_of_lt x.2.2)]
   simp [h1]
   rw [MeasureTheory.lintegral_indicator <|
-    MeasurableSet.prod MeasurableSet.univ (measurableSet_setOf.mpr (by fun_prop))]
+    MeasurableSet.prod MeasurableSet.univ (measurableSet_setOfPred.mpr (by fun_prop))]
   simp [MeasureTheory.Measure.prod_prod, Measure.volumeIoiPow]
   rw [MeasureTheory.Measure.comap_apply _ Subtype.val_injective
     (fun s hs => MeasurableSet.subtype_image measurableSet_Ioi hs)
-    _ (measurableSet_setOf.mpr (by fun_prop))]
+    _ (measurableSet_setOfPred.mpr (by fun_prop))]
   trans 3 * ENNReal.ofReal (4 / 3 * π) * volume (α := ℝ) (Set.Ioc 0 r)
   · congr
     ext x
-    simp only [Set.mem_image, Set.mem_setOf_eq, Subtype.exists, Set.mem_Ioi, exists_and_left,
+    simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, Set.mem_Ioi, exists_and_left,
       exists_prop, exists_eq_right_right, Set.mem_Ioc]
     grind
   simp only [volume_Ioc, sub_zero]
@@ -176,9 +175,8 @@ lemma radialAngularMeasure_real_closedBall (r : ℝ) (hr : 0 < r) :
 lemma integrable_radialAngularMeasure_iff {d : ℕ} {f : Space d → F} :
     Integrable f (radialAngularMeasure (d := d)) ↔
       Integrable (fun x => (1 / ‖x‖ ^ (d - 1)) • f x) volume := by
-  dsimp [radialAngularMeasure]
-  erw [integrable_withDensity_iff_integrable_smul₀ (by fun_prop)]
-  simp only [one_div]
+  refine (integrable_withDensity_iff_integrable_smul₀
+    (f := fun x : Space d => Real.toNNReal (1 / ‖x‖ ^ (d - 1))) (by fun_prop)).trans ?_
   refine integrable_congr ?_
   filter_upwards with x
   rw [Real.toNNReal_of_nonneg (by positivity), NNReal.smul_def, coe_mk]
@@ -191,7 +189,7 @@ lemma integrable_radialAngularMeasure_of_spherical {d : ℕ} [NeZero d] (f : Spa
     Integrable f radialAngularMeasure := by
   refine ⟨StronglyMeasurable.aestronglyMeasurable hae, ?_⟩
   rw [hasFiniteIntegral_iff_norm, lintegral_radialMeasure_eq_spherical_mul _ _
-    (by simpa using StronglyMeasurable.enorm hae), ← hasFiniteIntegral_iff_norm]
+    (by simpa using StronglyMeasurable.eNorm hae), ← hasFiniteIntegral_iff_norm]
   exact hf.2
 
 /-!

@@ -1,0 +1,171 @@
+# Gauge theory
+
+## Abstract
+
+A gauge theory is a type of field theory in which the Lagrangian is invariant under certain local
+transformations. These local transformations are dependent on the spacetime point, and a formally
+defined in terms of a principal bundle with the gauge group as its fiber. The matter fields carry
+representations of the gauge group, and formally live in associated vector bundles. The gauge
+field is a connection on the principal bundle. Common examples include electromagnetism, where the
+gauge group is `U(1)`, and the Standard Model of particle physics, where the gauge group
+is `SU(3) × SU(2) × U(1)`.
+
+## Content (Alpha)
+
+### Geometric formulation
+
+Geometrically, a gauge theory is described in terms of a principal bundle with the gauge group G
+as its fiber, whose gauge transformations are the continuous, fiber-preserving maps of the bundle
+that commute with the right action of G. [19] Gauge transformations form a group. [20] The gauge
+field is a connection on the principal bundle. [TODO]
+
+Over spacetime we work with the trivial bundle, the product of spacetime with the gauge
+group. [21] On the trivial bundle a connection is determined by its restriction to the identity
+section, the gauge potential A, a one-form on spacetime with values in the Lie algebra of the
+gauge group. [22] The gauge transformations of the trivial bundle are exactly the continuous maps
+from spacetime to the gauge group. [23] Transporting the connection by a smooth gauge
+transformation U and restricting it again gives the transformation law A ↦ Ad_U A − (∂U) U⁻¹, an
+action of the smooth gauge transformations on potentials. [24] For a unitary gauge group A is
+anti-Hermitian, so a = −i A is Hermitian. [25] In terms of a the law reads
+a ↦ U a U⁻¹ + i (∂U) U⁻¹. [26]
+
+### Local formulation
+
+Despite the geometric formulation being global, in practice gauge theories are often described
+locally. This local formulation is what is commonly used in physics, particularly in the context of
+electromagnetism and the Standard Model. Here one is much less reliant on certain choices one
+has to make regarding for example the regularity of the fields associated with the principal bundle.
+
+#### The abelian theory
+
+In electromagnetism the gauge field is the electromagnetic potential {1}, a Lorentz-vector-valued
+field on spacetime, and its field strength is built from that potential. [2][3] A gauge
+transformation shifts the potential by the gradient of a scalar {2}, and the pure-gauge potential is
+the shift of zero. [4] Gauge transformations leave the field strength invariant. [5] In particular a
+pure-gauge potential has vanishing field strength, and this relies on raising the index of the
+gradient with the Minkowski metric: the bare gradient of a scalar can have nonzero field
+strength. [6] Gauge transformations compose: the trivial shift is the identity and successive shifts
+add. [7] They commute with the action of the Lorentz group. [8]
+
+#### Global gauge groups
+
+We define a global gauge group of a gauge theory as a closed group of invertible complex matrices,
+a matrix Lie group, whose elements are the global gauge transformations. [15] A group cut out of the
+matrices by closed conditions, such as unitarity or a fixed determinant, is built from the closed
+submonoid those conditions define. For unitary conditions an invertible matrix lies in the group
+exactly when it satisfies them. [16] SU(n) is such a group, the special unitary n × n matrices
+acting on the n components of a field in the fundamental representation. [17] U(1) is the group
+of unitary 1 × 1 matrices, the phases acting on a charged field. [27] The product of two global
+gauge groups is the group of block-diagonal matrices diag(g₁, g₂), with g₁ and g₂ in the two
+groups. [18]
+
+#### Gauge jets
+
+A local Lagrangian sees a gauge transformation only through its action on the fields and finitely
+many of their derivatives at a point x, and so only through its Taylor series at x, its jet. For a
+global gauge group G with Lie algebra 𝔤, a Lie algebra jet is a matrix of formal Taylor series whose
+derivatives at x all lie in 𝔤, and these jets form a Lie algebra 𝔤_J over ℝ. [9] A gauge jet is an
+invertible matrix of formal Taylor series U whose value at x lies in G and for which (∂_μ U) U⁻¹ is
+a Lie algebra jet, and the gauge jets form a group G_J. [10] Evaluation at x is a homomorphism from
+G_J to G, and a global gauge transformation g ∈ G gives a constant jet whose value at x is g. [11]
+In the same way a Lie algebra jet has a value in 𝔤, and c ∈ 𝔤 gives a constant jet with value
+c. [12]
+
+When a gauge field transforms, the right Maurer–Cartan form ω_μ = (∂_μ U) U⁻¹ supplies the
+inhomogeneous term. Its cocycle law describes how that term combines under successive gauge
+transformations. [13] Its structure equation ∂_μ ω_ν − ∂_ν ω_μ = [ω_μ, ω_ν] says that a
+pure-gauge field has vanishing field strength. [14]
+
+Every formal complex Taylor series is the Taylor series at x of a smooth complex-valued function
+on spacetime, by Borel's theorem. [TODO] For U(1) and SU(n), taking Taylor series identifies the
+smooth local gauge transformations, modulo agreement of all derivatives at x, with the gauge
+jets. [TODO] Progress on this identification is tracked in a GitHub issue {6}.
+
+#### The Standard Model gauge group
+
+The Standard Model gauge group {3} is SU(3) × SU(2) × U(1), with its projections onto the three
+factors and a central discrete subgroup of sixth roots of unity. [1] Its elements act on
+ℂ³ ⊕ ℂ² ⊕ ℂ by the block-diagonal matrices diag(g₃, g₂, u), which form a global gauge group. [28]
+
+#### The non-abelian theory
+
+A general gauge theory {4} admits an arbitrary Lie group as its structure group. [TODO] Its gauge
+field takes values in the Lie algebra of that group. [TODO] Matter fields carry a gauge-covariant
+derivative with a definite transformation law. [TODO] The gauge field has a Yang–Mills
+curvature. [TODO] That curvature transforms covariantly under gauge transformations. [TODO]
+The Yang–Mills action yields the Yang–Mills field equations. [TODO] A gauge field determines
+parallel transport along paths and holonomy around loops. [TODO] Progress on this API is tracked
+in a GitHub issue {5}.
+
+## Lean References
+
+1. Physlib/Particles/StandardModel/GaugeGroup/Basic.lean — `GaugeGroupI`, `GaugeGroupI.toSU3`,
+   `GaugeGroupI.toSU2`, `GaugeGroupI.toU1`, `gaugeGroupℤ₆SubGroup`
+2. Physlib/Electromagnetism/Kinematics/EMPotential.lean — `ElectromagneticPotential`
+3. Physlib/Electromagnetism/Kinematics/FieldStrength.lean — `toFieldStrength`
+4. Physlib/Electromagnetism/Kinematics/GaugeTransformation.lean — `ofGradient`,
+   `gaugeTransform`, `gaugeTransform_apply`
+5. Physlib/Electromagnetism/Kinematics/GaugeTransformation.lean — `toFieldStrength_gaugeTransform`,
+   `toFieldStrength_eval_gaugeTransform`
+6. Physlib/Electromagnetism/Kinematics/GaugeTransformation.lean — `toFieldStrength_ofGradient`,
+   `toFieldStrength_eval_bareGradient_inl_inr`, `toFieldStrength_bareGradient_ne_zero`
+7. Physlib/Electromagnetism/Kinematics/GaugeTransformation.lean — `gaugeTransform_zero`,
+   `gaugeTransform_gaugeTransform`, `ofGradient_add`, `ofGradient_zero`
+8. Physlib/Electromagnetism/Kinematics/GaugeTransformation.lean — `ofGradient_equivariant`,
+   `gaugeTransform_equivariant`
+9. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/LieAlgebra/Jet.lean —
+   `GlobalGaugeGroup.jetLieAlgebra`, `GlobalGaugeGroup.jetLieSubalgebra`
+10. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/GaugeJetGroup.lean —
+   `GlobalGaugeGroup.gaugeJetGroup`
+11. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/GaugeJetGroup.lean —
+   `GlobalGaugeGroup.evalGaugeJet`, `GlobalGaugeGroup.gaugeJetOfConstant`,
+   `GlobalGaugeGroup.evalGaugeJet_gaugeJetOfConstant`
+12. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/JetOperations.lean —
+   `GlobalGaugeGroup.evalLie`, `GlobalGaugeGroup.ofConstantLie`,
+   `GlobalGaugeGroup.evalLie_ofConstantLie`
+13. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/JetOperations.lean —
+   `GlobalGaugeGroup.maurerCartan_cocycle`
+14. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/JetOperations.lean —
+   `GlobalGaugeGroup.maurerCartan_structure`
+15. Physlib/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Basic.lean — `GlobalGaugeGroup`
+16. Physlib/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Basic.lean —
+   `GlobalGaugeGroup.ofSubmonoid`, `GlobalGaugeGroup.mem_ofSubmonoid_iff`,
+   `GlobalGaugeGroup.mem_ofSubmonoid_iff_of_star_mem`
+17. Physlib/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/SU.lean — `GlobalGaugeGroup.SU`,
+   `GlobalGaugeGroup.mem_SU_iff`, `GlobalGaugeGroup.SU.star_mul_self_val`,
+   `GlobalGaugeGroup.SU.groupEquiv`
+18. Physlib/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Prod.lean — `GlobalGaugeGroup.prod`,
+   `GlobalGaugeGroup.mem_prod_iff`, `GlobalGaugeGroup.prodGroupEquiv`
+19. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/GaugeTransformation.lean —
+   `GlobalGaugeGroup.GaugeTransform`
+20. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/GaugeTransformation.lean —
+   `GlobalGaugeGroup.GaugeTransform.instGroup`
+21. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/GaugeTransformation.lean —
+   `GlobalGaugeGroup.TrivialBundle`
+22. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Connection.lean —
+   `GlobalGaugeGroup.TrivialConnection`, `GlobalGaugeGroup.GaugePotential`,
+   `GlobalGaugeGroup.TrivialConnection.potentialEquiv`
+23. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/GaugeTransformation.lean —
+   `GlobalGaugeGroup.GaugeTransform.ofContinuousMap`, `GlobalGaugeGroup.GaugeTransform.trivialEquiv`
+24. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Connection.lean —
+   `GlobalGaugeGroup.TrivialConnection.smul_form`,
+   `GlobalGaugeGroup.TrivialConnection.potential_smul`, `GlobalGaugeGroup.GaugePotential.smul_form`
+25. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Connection.lean —
+   `GlobalGaugeGroup.GaugePotential.isHermitian_neg_I_smul_form`
+26. PhyslibAlpha/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/Connection.lean —
+   `GlobalGaugeGroup.GaugePotential.neg_I_smul_smul_form`
+27. Physlib/ClassicalFieldTheory/GaugeTheory/GlobalGaugeGroup/U1.lean — `GlobalGaugeGroup.U1`,
+   `GlobalGaugeGroup.mem_U1_iff_mem_unitaryGroup`, `GlobalGaugeGroup.U1.groupEquiv`
+28. Physlib/Particles/StandardModel/GaugeGroup/GlobalGaugeGroup.lean —
+   `StandardModel.globalGaugeGroup`, `StandardModel.gaugeGroupEquiv`,
+   `StandardModel.gaugeGroupEquiv_val`
+
+## References
+
+1. Electromagnetic Potential API map — Physlib/Electromagnetism/Kinematics/API-map.md
+2. Wikipedia, Mathematical descriptions of the electromagnetic field, Gauge freedom,
+   https://en.wikipedia.org/wiki/Mathematical_descriptions_of_the_electromagnetic_field#Gauge_freedom
+3. Standard Model gauge group API map — Physlib/Particles/StandardModel/GaugeGroup/API-map.md
+4. Wikipedia, Gauge theory, https://en.wikipedia.org/wiki/Gauge_theory
+5. Physlib GitHub issue #859, https://github.com/leanprover-community/physlib/issues/859
+6. Physlib GitHub issue #1978, https://github.com/leanprover-community/physlib/issues/1978

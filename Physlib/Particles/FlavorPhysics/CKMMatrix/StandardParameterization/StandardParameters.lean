@@ -60,7 +60,7 @@ def C₁₂ (V : Quotient CKMMatrixSetoid) : ℝ := Real.cos (θ₁₂ V)
 standard parameterization. --/
 def C₁₃ (V : Quotient CKMMatrixSetoid) : ℝ := Real.cos (θ₁₃ V)
 
-/-- Given a CKM matrix `V` the real number corresponding to `sin θ₂₃` in the
+/-- Given a CKM matrix `V` the real number corresponding to `cos θ₂₃` in the
 standard parameterization. --/
 def C₂₃ (V : Quotient CKMMatrixSetoid) : ℝ := Real.cos (θ₂₃ V)
 
@@ -144,11 +144,11 @@ lemma S₁₂_of_Vub_one {V : Quotient CKMMatrixSetoid} (ha : VubAbs V = 1) : S�
 lemma S₁₃_of_Vub_one {V : Quotient CKMMatrixSetoid} (ha : VubAbs V = 1) : S₁₃ V = 1 := ha
 
 lemma S₂₃_of_Vub_eq_one {V : Quotient CKMMatrixSetoid} (ha : VubAbs V = 1) : S₂₃ V = VcdAbs V := by
-  rw [S₂₃, if_pos ha]
+  rw [S₂₃, ite_eq_left ha]
 
 lemma S₂₃_of_Vub_ne_one {V : Quotient CKMMatrixSetoid} (ha : VubAbs V ≠ 1) :
     S₂₃ V = VcbAbs V / √ (VudAbs V ^ 2 + VusAbs V ^ 2) := by
-  rw [S₂₃, if_neg ha]
+  rw [S₂₃, ite_eq_right ha]
 
 end sines
 
@@ -319,57 +319,63 @@ lemma mulExpδ₁₃_on_param_ne_zero_arg (V : CKMMatrix) (δ₁₃ : ℝ)
     simpa only [ne_eq, ofReal_eq_zero, norm_eq_zero] using h1
   rw [← mul_right_inj' habs_ne_zero, ← h2]
 
+set_option backward.isDefEq.respectTransparency false in
 lemma on_param_cos_θ₁₃_eq_zero {V : CKMMatrix} (δ₁₃ : ℝ) (h : Real.cos (θ₁₃ ⟦V⟧) = 0) :
     standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₁₃ ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) 0 := by
   have hub := VubAbs_of_cos_θ₁₃_zero h
   use 0, 0, 0, δ₁₃, 0, -δ₁₃
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, mul_apply,
+    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, ofReal_cos, ofReal_sin, S₁₃_eq_ℂsin_θ₁₃, C₁₂_eq_ℂcos_θ₁₂,
       S₁₂_eq_ℂsin_θ₁₂, S₁₃_of_Vub_one hub, C₁₂_of_Vub_one hub, S₁₂_of_Vub_one hub, h, exp_neg]
 
+set_option backward.isDefEq.respectTransparency false in
 lemma on_param_cos_θ₁₂_eq_zero {V : CKMMatrix} (δ₁₃ : ℝ) (h : Real.cos (θ₁₂ ⟦V⟧) = 0) :
     standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₁₃ ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) 0 := by
   use 0, δ₁₃, δ₁₃, -δ₁₃, 0, - δ₁₃
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, mul_apply,
+    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, h, exp_neg] <;>
     field_simp
 
+set_option backward.isDefEq.respectTransparency false in
 lemma on_param_cos_θ₂₃_eq_zero {V : CKMMatrix} (δ₁₃ : ℝ) (h : Real.cos (θ₂₃ ⟦V⟧) = 0) :
     standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₁₃ ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) 0 := by
   use 0, δ₁₃, 0, 0, 0, - δ₁₃
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, mul_apply,
+    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, h, exp_neg] <;>
     field_simp
 
+set_option backward.isDefEq.respectTransparency false in
 lemma on_param_sin_θ₁₃_eq_zero {V : CKMMatrix} (δ₁₃ : ℝ) (h : Real.sin (θ₁₃ ⟦V⟧) = 0) :
     standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₁₃ ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) 0 := by
   use 0, 0, 0, 0, 0, 0
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, mul_apply,
+    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, h, exp_neg]
 
+set_option backward.isDefEq.respectTransparency false in
 lemma on_param_sin_θ₁₂_eq_zero {V : CKMMatrix} (δ₁₃ : ℝ) (h : Real.sin (θ₁₂ ⟦V⟧) = 0) :
     standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₁₃ ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) 0 := by
   use 0, δ₁₃, δ₁₃, 0, -δ₁₃, - δ₁₃
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, mul_apply,
+    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, h, exp_neg] <;>
     field_simp
 
+set_option backward.isDefEq.respectTransparency false in
 lemma on_param_sin_θ₂₃_eq_zero {V : CKMMatrix} (δ₁₃ : ℝ) (h : Real.sin (θ₂₃ ⟦V⟧) = 0) :
     standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₁₃ ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) 0 := by
   use 0, 0, δ₁₃, 0, 0, - δ₁₃
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, mul_apply,
+    simp [standParam, standParamAsMatrix, phaseShift, phaseShiftMatrix, Matrix.mul_apply,
       Fin.sum_univ_three, h, exp_neg] <;>
     field_simp
 
@@ -484,7 +490,7 @@ lemma eq_standParam_of_ubOnePhaseCond {V : CKMMatrix} (hV : ubOnePhaseCond V) :
       rw [C₁₃_eq_ℂcos_θ₁₃ ⟦V⟧, C₁₃_of_Vub_eq_one h1, hV.2.2.1]
       exact Eq.symm (mul_eq_zero_of_right (sin ↑(θ₂₃ ⟦V⟧)) rfl)
 
-theorem exists_δ₁₃ (V : CKMMatrix) :
+lemma exists_δ₁₃ (V : CKMMatrix) :
     ∃ (δ₃ : ℝ), V ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) δ₃ := by
   obtain ⟨U, hU⟩ := fstRowThdColRealCond_holds_up_to_equiv V
   have hUV : ⟦U⟧ = ⟦V⟧ := (Quotient.eq.mpr (phaseShiftRelation_equiv.symm hU.1))
@@ -508,7 +514,7 @@ theorem exists_δ₁₃ (V : CKMMatrix) :
     exact hUVa2
 
 open Invariant in
-theorem eq_standardParameterization_δ₃ (V : CKMMatrix) :
+lemma eq_standardParameterization_δ₃ (V : CKMMatrix) :
     V ≈ standParam (θ₁₂ ⟦V⟧) (θ₁₃ ⟦V⟧) (θ₂₃ ⟦V⟧) (δ₁₃ ⟦V⟧) := by
   obtain ⟨δ₁₃', hδ₃⟩ := exists_δ₁₃ V
   have hSV := (Quotient.eq.mpr (hδ₃))
@@ -533,7 +539,7 @@ theorem eq_standardParameterization_δ₃ (V : CKMMatrix) :
     · exact on_param_sin_θ₁₃_eq_zero δ₁₃' h
     · exact on_param_sin_θ₂₃_eq_zero δ₁₃' h
 
-theorem exists_for_CKMatrix (V : CKMMatrix) :
+lemma exists_for_CKMatrix (V : CKMMatrix) :
     ∃ (θ₁₂ θ₁₃ θ₂₃ δ₁₃ : ℝ), V ≈ standParam θ₁₂ θ₁₃ θ₂₃ δ₁₃ := by
   use θ₁₂ ⟦V⟧, θ₁₃ ⟦V⟧, θ₂₃ ⟦V⟧, δ₁₃ ⟦V⟧
   exact eq_standardParameterization_δ₃ V

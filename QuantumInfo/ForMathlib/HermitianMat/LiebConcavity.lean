@@ -133,7 +133,7 @@ omit [Fintype d] in
 /-- The PSD cone is convex. -/
 private lemma psd_convex : Convex ℝ {σ : HermitianMat d ℂ | 0 ≤ σ} := by
   intro σ₁ hσ₁ σ₂ hσ₂ a b ha hb _
-  simp only [Set.mem_setOf_eq] at *
+  simp only [Set.mem_ofPred_eq] at *
   exact add_nonneg (smul_nonneg ha hσ₁) (smul_nonneg hb hσ₂)
 
 /-- The trace of rpow applied to a congruence is continuous in the base matrix. -/
@@ -141,17 +141,7 @@ private lemma trace_conj_rpow_continuous {s p : ℝ} (hs : 0 ≤ s) (hp : 0 ≤ 
     (H : HermitianMat d ℂ) :
     Continuous (fun σ : HermitianMat d ℂ ↦
       ((H.conj (σ ^ s).mat) ^ p).trace) := by
-  have h_rpow_cont : Continuous (fun σ : HermitianMat d ℂ => σ ^ s) :=
-    rpow_const_continuous hs
-  have h_conj_cont : Continuous (fun σ : HermitianMat d ℂ => (σ ^ s).mat) :=
-    Continuous.subtype_val h_rpow_cont
-  have h_trace_cont : Continuous (fun σ : HermitianMat d ℂ => σ.trace) := by
-    simp [HermitianMat.trace]; fun_prop
-  have h_comp_cont : Continuous (fun σ : Matrix d d ℂ => ((conj σ H) ^ p).trace) := by
-    have h_conj_cont : Continuous (fun σ : Matrix d d ℂ => conj σ H) :=
-      continuous_conj H
-    exact h_trace_cont.comp (rpow_const_continuous hp |>.comp h_conj_cont)
-  exact h_comp_cont.comp h_conj_cont
+  fun_prop
 
 /-! ### Density and continuity lemmas for PD/PSD extension -/
 
@@ -167,7 +157,7 @@ private lemma psd_add_eps_posdef [Nonempty d] (σ : HermitianMat d ℂ) (hσ : 0
       simp_all [mul_add, add_mul, Finset.sum_add_distrib]
       refine' add_pos_of_nonneg_of_pos h_pos _
       simp_all [mul_comm, mul_left_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-      contrapose! hx_ne_zero
+      contrapose hx_ne_zero
       ext i
       simp only [Finsupp.coe_zero, Pi.zero_apply]
       exact not_not.mp fun hi => hx_ne_zero <| lt_of_lt_of_le (by positivity) <|
@@ -236,7 +226,7 @@ private lemma variational_lower_bound
     have hZ_pow : ((Z ^ ((p - 1) / p)) ^ (p / (p - 1))) = Z := by
       rw [← HermitianMat.rpow_mul]
       · field_simp
-        rw [div_self (by linarith), HermitianMat.rpow_one]
+        rw [HermitianMat.rpow_one]
       · exact hZ
     simp_all
     field_simp at this
@@ -329,6 +319,7 @@ private lemma liebExtension_bridge [Nonempty d]
 /-
 **AB/BA rewrite**: `Tr[(H.conj (σ^s))^p] = Tr[((σ^{2s}).conj (H^{1/2}))^p]` for PSD σ, H.
 -/
+set_option backward.isDefEq.respectTransparency false in
 private lemma trace_conj_rpow_eq_conj_sqrt [Nonempty d]
     (σ H : HermitianMat d ℂ) (hσ : 0 ≤ σ) (hH : 0 ≤ H) (s p : ℝ) (hs : 0 < s) :
     ((H.conj (σ ^ s).mat) ^ p).trace =
@@ -491,13 +482,13 @@ end VariationalAndBridge
   `σ ↦ Tr[(σ^s H σ^s)^p]` is concave on PSD matrices,
   where `s = (α-1)/(2α)` and `p = α/(α-1)`.
 -/
-theorem trace_conj_rpow_concave {α : ℝ} (hα : 1 < α)
+lemma trace_conj_rpow_concave {α : ℝ} (hα : 1 < α)
     (H : HermitianMat d ℂ) (hH : 0 ≤ H) :
     ConcaveOn ℝ {σ : HermitianMat d ℂ | 0 ≤ σ}
       (fun σ ↦ ((H.conj (σ ^ ((α - 1) / (2 * α))).mat) ^ (α / (α - 1))).trace) := by
   refine' ⟨psd_convex, fun σ₁ hσ₁ σ₂ hσ₂ a b ha hb hab => _⟩
   by_cases hd : Nonempty d
-  · simp only [Set.mem_setOf_eq, smul_eq_mul] at *
+  · simp only [Set.mem_ofPred_eq, smul_eq_mul] at *
     open scoped Topology in
     refine' le_of_tendsto_of_tendsto (b := 𝓝[>] (0 : ℝ))
       (f := fun ε ↦ a * ((H.conj ((σ₁ + ε • 1) ^ ((α - 1) / (2 * α))).mat) ^ (α / (α - 1))).trace +

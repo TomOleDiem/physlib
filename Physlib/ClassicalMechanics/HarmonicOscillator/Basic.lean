@@ -6,7 +6,9 @@ Authors: Joseph Tooby-Smith, Lode Vermeulen
 module
 
 public import Physlib.ClassicalMechanics.EulerLagrange
-public import Physlib.ClassicalMechanics.HamiltonsEquations
+public import Physlib.ClassicalMechanics.HamiltonianMechanics.Basic
+public import Physlib.ClassicalMechanics.HamiltonianMechanics.HamiltonsEquations
+public import Physlib.Mathematics.Calculus.Gradient
 public import Mathlib.Algebra.Order.Archimedean.Real.Hom
 /-!
 
@@ -37,11 +39,13 @@ In the `Basic` module:
   - Hamilton's equations,
   - the variational principal for the action,
   - the Hamilton variation principal.
+- `toHamiltonianSystem` is the harmonic oscillator as a `HamiltonianSystem` on the whole of its
+  phase space.
 
 In the `Solution` module:
 - `InitialConditions` is a structure for the initial conditions for the harmonic oscillator.
-- `trajectories` is the trajectories to the harmonic oscillator for given initial conditions.
-- `trajectories_equationOfMotion` proves that the solution satisfies the equation of motion.
+- `trajectory` is the trajectory of the harmonic oscillator for given initial conditions.
+- `trajectory_equationOfMotion` proves that the solution satisfies the equation of motion.
 
 ## iii. Table of contents
 
@@ -79,13 +83,19 @@ In the `Solution` module:
   - G.3. Relation between Hamiltonian and energy
   - G.4. Hamilton equation operator
   - G.5. Equation of motion if and only if Hamilton's equations
+  - G.6. The Hamiltonian system
 - H. Equivalences between the different formulations of the equations of motion
 
 ## iv. References
 
 References for the classical harmonic oscillator include:
-- Landau & Lifshitz, Mechanics, page 58, section 21.
 
+* Landau & Lifshitz, Mechanics, page 58, section 21. [ref: landau_mechanics]
+
+A reference for the geometric model of position/velocity discussed in a TODO below:
+
+* https://web.williams.edu/Mathematics/it3/texts/var_noether.pdf.
+  [ref: terek_variational_manifolds]
 -/
 
 @[expose] public section
@@ -99,7 +109,7 @@ TODO "Create a new file for the geometric model which properly models the positi
     configuration space and velocity as its tangent space, then show explicitly how this
     coordinate model is a simplification of the geometric model.
     A nice reference for such an analysis is:
-    https://web.williams.edu/Mathematics/it3/texts/var_noether.pdf"
+    https://web.williams.edu/Mathematics/it3/texts/var_noether.pdf [ref: terek_variational_manifolds]"
 
 /-!
 
@@ -212,6 +222,52 @@ lemma potentialEnergy_eq (x : EuclideanSpace ℝ (Fin 1)) :
 
 lemma energy_eq (xₜ : Time → EuclideanSpace ℝ (Fin 1)) :
     energy S xₜ = fun t => kineticEnergy S xₜ t + potentialEnergy S (xₜ t) := by rfl
+
+/-- Mechanical energy is the mass-weighted velocity square plus the spring-weighted
+position square, divided by two. -/
+lemma energy_eq_norm_sq (x : Time → EuclideanSpace ℝ (Fin 1)) (t : Time) :
+    S.energy x t = (S.m * ‖∂ₜ x t‖ ^ 2 + S.k * ‖x t‖ ^ 2) / 2 := by
+  simp only [energy, kineticEnergy, potentialEnergy, smul_eq_mul,
+    real_inner_self_eq_norm_sq]
+  ring
+
+/-- Mechanical energy is nonnegative for every trajectory. -/
+lemma energy_nonneg (x : Time → EuclideanSpace ℝ (Fin 1)) (t : Time) :
+    0 ≤ S.energy x t := by
+  rw [S.energy_eq_norm_sq]
+  exact div_nonneg (add_nonneg (mul_nonneg S.m_pos.le (sq_nonneg _))
+    (mul_nonneg S.k_pos.le (sq_nonneg _))) (by norm_num)
+
+/-- Potential energy controls the square of the displacement. -/
+lemma position_sq_le_energy (x : Time → EuclideanSpace ℝ (Fin 1)) (t : Time) :
+    S.k * ‖x t‖ ^ 2 ≤ 2 * S.energy x t := by
+  rw [S.energy_eq_norm_sq]
+  nlinarith [mul_nonneg S.m_pos.le (sq_nonneg ‖∂ₜ x t‖)]
+
+/-- Kinetic energy controls the square of the velocity. -/
+lemma velocity_sq_le_energy (x : Time → EuclideanSpace ℝ (Fin 1)) (t : Time) :
+    S.m * ‖∂ₜ x t‖ ^ 2 ≤ 2 * S.energy x t := by
+  rw [S.energy_eq_norm_sq]
+  nlinarith [mul_nonneg S.k_pos.le (sq_nonneg ‖x t‖)]
+
+/-- The mechanical energy vanishes exactly when both displacement and velocity vanish. -/
+lemma energy_eq_zero_iff (x : Time → EuclideanSpace ℝ (Fin 1)) (t : Time) :
+    S.energy x t = 0 ↔ x t = 0 ∧ ∂ₜ x t = 0 := by
+  constructor
+  · intro hE
+    constructor
+    · have h := S.position_sq_le_energy x t
+      rw [hE, mul_zero] at h
+      have heq := le_antisymm h (mul_nonneg S.k_pos.le (sq_nonneg _))
+      simpa using (mul_eq_zero.mp heq).resolve_left S.k_ne_zero
+    · have h := S.velocity_sq_le_energy x t
+      rw [hE, mul_zero] at h
+      have heq := le_antisymm h (mul_nonneg S.m_pos.le (sq_nonneg _))
+      simpa using (mul_eq_zero.mp heq).resolve_left S.m_ne_zero
+  · rintro ⟨hx, hv⟩
+    rw [S.energy_eq_norm_sq, hx, hv]
+    simp
+
 /-!
 
 ### C.3. Differentiability of the energies
@@ -337,25 +393,6 @@ lemma contDiff_lagrangian (n : WithTop ℕ∞) : ContDiff ℝ n ↿S.lagrangian 
   rw [lagrangian_eq]
   fun_prop
 
-lemma toDual_symm_innerSL (x : EuclideanSpace ℝ (Fin 1)) :
-    (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 1))).symm (innerSL ℝ x) = x :=
-  (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 1))).symm_apply_apply x
-
-lemma gradient_inner_self (x : EuclideanSpace ℝ (Fin 1)) :
-    gradient (fun y : EuclideanSpace ℝ (Fin 1) => ⟪y, y⟫_ℝ) x = (2 : ℝ) • x := by
-  refine ext_inner_right (𝕜 := ℝ) fun y => ?_
-  unfold gradient
-  rw [InnerProductSpace.toDual_symm_apply,
-    fderiv_inner_apply (𝕜 := ℝ) differentiableAt_fun_id differentiableAt_fun_id]
-  simp [real_inner_comm, inner_smul_right, two_mul]
-
-lemma gradient_const_mul_inner_self (c : ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
-    gradient (fun y : EuclideanSpace ℝ (Fin 1) => c * ⟪y, y⟫_ℝ) x = (2 * c) • x := by
-  unfold gradient
-  rw [fderiv_const_mul (by fun_prop) c, map_smul]
-  show c • gradient (fun y : EuclideanSpace ℝ (Fin 1) => ⟪y, y⟫_ℝ) x = (2 * c) • x
-  rw [gradient_inner_self, smul_smul, mul_comm]
-
 /-!
 
 #### D.1.3. Gradients of the lagrangian
@@ -365,18 +402,13 @@ position and velocity.
 
 -/
 
-private lemma gradient_add_const' {f : EuclideanSpace ℝ (Fin 1) → ℝ} {c : ℝ}
-    (x : EuclideanSpace ℝ (Fin 1)) :
-    gradient (fun y => f y + c) x = gradient f x :=
-  congrArg (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin 1))).symm (fderiv_add_const c)
-
 lemma gradient_lagrangian_position_eq (t : Time) (x : EuclideanSpace ℝ (Fin 1))
     (v : EuclideanSpace ℝ (Fin 1)) :
     gradient (fun x => lagrangian S t x v) x = - S.k • x := by
   have h_eq : (fun y : EuclideanSpace ℝ (Fin 1) => lagrangian S t y v) =
       fun y => (-(1 / (2 : ℝ)) * S.k) * ⟪y, y⟫_ℝ + (1 / (2 : ℝ) * S.m * ⟪v, v⟫_ℝ) := by
     funext y; simp only [lagrangian_eq]; ring
-  rw [h_eq, gradient_add_const', gradient_const_mul_inner_self]
+  rw [h_eq, gradient_add_const, gradient_const_mul_inner_self]
   module
 
 lemma gradient_lagrangian_velocity_eq (t : Time) (x : EuclideanSpace ℝ (Fin 1))
@@ -386,7 +418,7 @@ lemma gradient_lagrangian_velocity_eq (t : Time) (x : EuclideanSpace ℝ (Fin 1)
       fun y => ((1 / (2 : ℝ)) * S.m) * ⟪y, y⟫_ℝ + (-(1 / (2 : ℝ)) * S.k * ⟪x, x⟫_ℝ) := by
     funext y; simp only [lagrangian_eq]; ring
   change gradient (fun y : EuclideanSpace ℝ (Fin 1) => lagrangian S t x y) v = S.m • v
-  rw [h_eq, gradient_add_const', gradient_const_mul_inner_self]
+  rw [h_eq, gradient_add_const, gradient_const_mul_inner_self]
   module
 
 /-!
@@ -679,7 +711,7 @@ lemma gradient_hamiltonian_position_eq (t : Time) (x : EuclideanSpace ℝ (Fin 1
     simp only [hamiltonian_eq]
     ring
   change gradient (fun y : EuclideanSpace ℝ (Fin 1) => hamiltonian S t p y) x = S.k • x
-  rw [h_eq, gradient_add_const', gradient_const_mul_inner_self]
+  rw [h_eq, gradient_add_const, gradient_const_mul_inner_self]
   module
 
 lemma gradient_hamiltonian_momentum_eq (t : Time) (x : EuclideanSpace ℝ (Fin 1))
@@ -691,7 +723,7 @@ lemma gradient_hamiltonian_momentum_eq (t : Time) (x : EuclideanSpace ℝ (Fin 1
     funext y
     simp only [hamiltonian_eq]
   change gradient (fun y : EuclideanSpace ℝ (Fin 1) => hamiltonian S t y x) p = (1 / S.m) • p
-  rw [h_eq, gradient_add_const', gradient_const_mul_inner_self]
+  rw [h_eq, gradient_add_const, gradient_const_mul_inner_self]
   module
 
 /-!
@@ -745,6 +777,49 @@ lemma equationOfMotion_iff_hamiltonEqOp_eq_zero (xₜ : Time → EuclideanSpace 
 
 /-!
 
+### G.6. The Hamiltonian system
+
+The Hamiltonian is smooth on the whole phase space, so the harmonic oscillator is a
+`HamiltonianSystem` with domain the whole phase space, through the momentum-vector-position
+coordinates `HamiltonianSystem.ofInnerProductSpace`.
+
+-/
+
+/-- The Hamiltonian of the harmonic oscillator, as a function of time and the phase-space
+  coordinates, depends only on the momentum and the position. -/
+lemma hamiltonian_eq_comp_snd : (fun x : Time × EuclideanSpace ℝ (Fin 1) ×
+    EuclideanSpace ℝ (Fin 1) => S.hamiltonian x.1 x.2.1 x.2.2) =
+    (fun y : EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 1) =>
+      (1 / (2 : ℝ)) * (1 / S.m) * ⟪y.1, y.1⟫_ℝ + (1 / (2 : ℝ)) * S.k * ⟪y.2, y.2⟫_ℝ) ∘
+      Prod.snd := by
+  funext x
+  simp [hamiltonian_eq]
+
+open scoped Manifold in
+/-- The harmonic oscillator as a Hamiltonian system, defined on the whole phase space. -/
+noncomputable def toHamiltonianSystem :
+    HamiltonianSystem 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) ⟨EuclideanSpace ℝ (Fin 1)⟩ :=
+  HamiltonianSystem.ofInnerProductSpace Set.univ isOpen_univ
+    (fun x => S.hamiltonian x.1 x.2.1 x.2.2) (by
+      rw [hamiltonian_eq_comp_snd]
+      refine (ContDiff.contMDiff ?_).comp contMDiff_snd |>.contMDiffOn
+      fun_prop)
+
+/-- Every coordinate state belongs to the domain of the harmonic oscillator. -/
+@[simp]
+lemma mem_domain_toHamiltonianSystem (p q : EuclideanSpace ℝ (Fin 1)) :
+    PhaseSpace.ofInnerProductSpace p q ∈ S.toHamiltonianSystem.domain :=
+  (HamiltonianSystem.mem_domain_ofInnerProductSpace _ _ _ _ p q).mpr (Set.mem_univ _)
+
+/-- The bundled harmonic oscillator has the harmonic-oscillator Hamiltonian in coordinates. -/
+@[simp]
+lemma toHamiltonianSystem_hamiltonian (t : Time) (p q : EuclideanSpace ℝ (Fin 1)) :
+    S.toHamiltonianSystem.hamiltonian (t, PhaseSpace.ofInnerProductSpace p q) =
+      S.hamiltonian t p q :=
+  HamiltonianSystem.hamiltonian_ofInnerProductSpace _ _ _ _ t p q
+
+/-!
+
 ## H. Equivalences between the different formulations of the equations of motion
 
 We show that the following are equivalent statements for a smooth trajectory `xₜ`:
@@ -765,11 +840,13 @@ lemma equationOfMotion_tfae (xₜ : Time → EuclideanSpace ℝ (Fin 1)) (hx : C
         ∫ t, ⟪(pq' t).1, ∂ₜ (Prod.snd ∘ pq') t⟫_ℝ - S.hamiltonian t (pq' t).1 (pq' t).2) = 0] := by
   rw [← equationOfMotion_iff_hamiltonEqOp_eq_zero, ← equationOfMotion_iff_newtons_2nd_law]
   rw [hamiltons_equations_varGradient, euler_lagrange_varGradient]
-  simp only [List.tfae_cons_self]
+  simp only [List.tfae_cons_of_mem, List.mem_cons_self]
   rw [← gradLagrangian_eq_eulerLagrangeOp, ← equationOfMotion_iff_gradLagrangian_zero]
-  simp only [List.tfae_cons_self]
-  erw [← equationOfMotion_iff_hamiltonEqOp_eq_zero]
-  simp only [List.tfae_cons_self, List.tfae_singleton]
+  simp only [List.tfae_cons_of_mem, List.mem_cons_self]
+  show List.TFAE [S.EquationOfMotion xₜ,
+    hamiltonEqOp S (fun t => S.toCanonicalMomentum t (xₜ t) (∂ₜ xₜ t)) xₜ = 0]
+  rw [← equationOfMotion_iff_hamiltonEqOp_eq_zero]
+  simp only [List.tfae_cons_of_mem, List.mem_cons_self, List.tfae_singleton]
   repeat fun_prop
   simp [toCanonicalMomentum_eq]
   repeat fun_prop

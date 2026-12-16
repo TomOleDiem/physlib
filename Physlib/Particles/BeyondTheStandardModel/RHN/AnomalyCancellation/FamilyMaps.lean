@@ -19,6 +19,7 @@ open SMνCharges
 open SMνACCs
 open BigOperators
 
+set_option backward.isDefEq.respectTransparency false in
 /-- Given a map of for a generic species, the corresponding map for charges. -/
 @[simps!]
 def chargesMapOfSpeciesMap {n m : ℕ} (f : (SMνSpecies n).Charges →ₗ[ℚ] (SMνSpecies m).Charges) :
@@ -53,6 +54,7 @@ def speciesFamilyProj {m n : ℕ} (h : n ≤ m) :
 def familyProjection {m n : ℕ} (h : n ≤ m) : (SMνCharges m).Charges →ₗ[ℚ] (SMνCharges n).Charges :=
   chargesMapOfSpeciesMap (speciesFamilyProj h)
 
+set_option backward.isDefEq.respectTransparency false in
 /-- For species, the embedding of the `m`-family charges onto the `n`-family charges, with all
 other charges zero. -/
 @[simps!]
@@ -67,16 +69,16 @@ def speciesEmbed (m n : ℕ) :
     funext i
     simp only [ACCSystemCharges.chargesAddCommMonoid_add]
     by_cases hi : i.val < m
-    · rw [dif_pos hi, dif_pos hi, dif_pos hi]
-    · rw [dif_neg hi, dif_neg hi, dif_neg hi]
+    · rw [dite_eq_left hi, dite_eq_left hi, dite_eq_left hi]
+    · rw [dite_eq_right hi, dite_eq_right hi, dite_eq_right hi]
       with_unfolding_all rfl
   map_smul' a S := by
     funext i
     simp only [HSMul.hSMul, ACCSystemCharges.chargesModule_smul,
       eq_ratCast, Rat.cast_eq_id, id_eq]
     by_cases hi : i.val < m
-    · rw [dif_pos hi, dif_pos hi]
-    · rw [dif_neg hi, dif_neg hi]
+    · rw [dite_eq_left hi, dite_eq_left hi]
+    · rw [dite_eq_right hi, dite_eq_right hi]
       exact Eq.symm (Rat.mul_zero a)
 
 /-- The embedding of the `m`-family charges onto the `n`-family charges, with all
@@ -103,20 +105,18 @@ lemma toSpecies_familyUniversal {n : ℕ} (j : Fin 6) (S : (SMνCharges 1).Charg
   rw [familyUniversal, chargesMapOfSpeciesMap_toSpecies]
   rfl
 
-set_option backward.isDefEq.respectTransparency false in
 lemma sum_familyUniversal {n : ℕ} (m : ℕ) (S : (SMνCharges 1).Charges) (j : Fin 6) :
     ∑ i, ((fun a => a ^ m) ∘ toSpecies j (familyUniversal n S)) i =
     n * (toSpecies j S ⟨0, by simp⟩) ^ m := by
-  simp only [Function.comp_apply, toSpecies_apply, toSpeciesEquiv_apply,
-    Fin.zero_eta, Fin.isValue, Nat.reduceMul]
+  simp only [toSpecies_apply]
   have h1 : (n : ℚ) * (toSpecies j S ⟨0, by simp⟩) ^ m =
       ∑ _i : Fin n, (toSpecies j S ⟨0, by simp⟩) ^ m := by
     rw [Fin.sum_const]
     simp
-  erw [h1]
-  refine Finset.sum_congr rfl (fun i _ => ?_)
-  erw [toSpecies_familyUniversal]
+  refine (Finset.sum_congr rfl (fun i _ => ?_)).trans h1.symm
+  exact congrArg (· ^ m) (toSpecies_familyUniversal j S i)
 
+set_option backward.isDefEq.respectTransparency false in
 lemma sum_familyUniversal_one {n : ℕ} (S : (SMνCharges 1).Charges) (j : Fin 6) :
     ∑ i, toSpecies j (familyUniversal n S) i = n * (toSpecies j S ⟨0, by simp⟩) := by
   simpa using @sum_familyUniversal n 1 S j
@@ -130,24 +130,23 @@ lemma sum_familyUniversal_two {n : ℕ} (S : (SMνCharges 1).Charges)
     Fin.isValue, Nat.reduceMul]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl (fun i _ => ?_)
-  erw [toSpecies_familyUniversal]
-  rfl
+  exact congrArg (· * toSpecies j T i) (toSpecies_familyUniversal j S i)
 
-set_option backward.isDefEq.respectTransparency false in
 lemma sum_familyUniversal_three {n : ℕ} (S : (SMνCharges 1).Charges)
     (T L : (SMνCharges n).Charges) (j : Fin 6) :
     ∑ i, (toSpecies j (familyUniversal n S) i * toSpecies j T i * toSpecies j L i) =
     (toSpecies j S ⟨0, by simp⟩) * ∑ i, toSpecies j T i * toSpecies j L i := by
-  simp only [toSpecies_apply, toSpeciesEquiv_apply, Fin.zero_eta,
-    Fin.isValue, Nat.reduceMul]
+  simp only [toSpecies_apply]
   rw [Finset.mul_sum]
   apply Finset.sum_congr
   · rfl
   · intro i _
-    erw [toSpecies_familyUniversal]
-    simp only [toSpecies_apply, toSpeciesEquiv_apply, Fin.zero_eta, Fin.isValue, Nat.reduceMul]
+    refine (congrArg (· * toSpecies j T i * toSpecies j L i)
+      (toSpecies_familyUniversal j S i)).trans ?_
+    simp only [toSpecies_apply]
     ring
 
+set_option backward.isDefEq.respectTransparency false in
 lemma familyUniversal_accGrav (S : (SMνCharges 1).Charges) :
     accGrav (familyUniversal n S) = n * (accGrav S) := by
   rw [accGrav_decomp, accGrav_decomp]
@@ -156,6 +155,7 @@ lemma familyUniversal_accGrav (S : (SMνCharges 1).Charges) :
     Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_symm, sum_one]
   ring
 
+set_option backward.isDefEq.respectTransparency false in
 lemma familyUniversal_accSU2 (S : (SMνCharges 1).Charges) :
     accSU2 (familyUniversal n S) = n * (accSU2 S) := by
   rw [accSU2_decomp, accSU2_decomp]
@@ -163,6 +163,7 @@ lemma familyUniversal_accSU2 (S : (SMνCharges 1).Charges) :
   simp only [Fin.isValue, toSpecies_apply, sum_one]
   ring
 
+set_option backward.isDefEq.respectTransparency false in
 lemma familyUniversal_accSU3 (S : (SMνCharges 1).Charges) :
     accSU3 (familyUniversal n S) = n * (accSU3 S) := by
   rw [accSU3_decomp, accSU3_decomp]
@@ -170,6 +171,7 @@ lemma familyUniversal_accSU3 (S : (SMνCharges 1).Charges) :
   simp only [Fin.isValue, toSpecies_apply, sum_one]
   ring
 
+set_option backward.isDefEq.respectTransparency false in
 lemma familyUniversal_accYY (S : (SMνCharges 1).Charges) :
     accYY (familyUniversal n S) = n * (accYY S) := by
   rw [accYY_decomp, accYY_decomp]
@@ -190,7 +192,9 @@ lemma familyUniversal_quadBiLin (S : (SMνCharges 1).Charges) (T : (SMνCharges 
 lemma familyUniversal_accQuad (S : (SMνCharges 1).Charges) :
     accQuad (familyUniversal n S) = n * (accQuad S) := by
   rw [accQuad_decomp]
-  repeat erw [sum_familyUniversal]
+  have h (j : Fin 6) : ∑ i, (toSpecies j (familyUniversal n S) i) ^ 2 =
+      n * (toSpecies j S ⟨0, by simp⟩) ^ 2 := sum_familyUniversal 2 S j
+  rw [h 0, h 1, h 2, h 3, h 4]
   rw [accQuad_decomp]
   simp only [Fin.isValue, toSpecies_apply, sum_one]
   ring

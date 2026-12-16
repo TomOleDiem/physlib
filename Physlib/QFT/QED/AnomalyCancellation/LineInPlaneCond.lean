@@ -16,7 +16,7 @@ We say a `LinSol` satisfies the `line in plane` condition if for all distinct `i
 We look at various consequences of this.
 The main reference for this material is
 
-- https://arxiv.org/pdf/1912.04804.pdf
+- https://arxiv.org/pdf/1912.04804.pdf [ref: arxiv_1912_04804]
 
 We will show that `n ≥ 4` the `line in plane` condition on solutions implies the
 `constAbs` condition.
@@ -40,6 +40,7 @@ def LineInPlaneCond (S : (PureU1 n).LinSols) : Prop :=
   ∀ (i1 i2 i3 : Fin n) (_ : i1 ≠ i2) (_ : i2 ≠ i3) (_ : i1 ≠ i3),
   LineInPlaneProp (S.val i1, (S.val i2, S.val i3))
 
+set_option backward.isDefEq.respectTransparency false in
 lemma lineInPlaneCond_perm {S : (PureU1 n).LinSols} (hS : LineInPlaneCond S)
     (M : (FamilyPermutations n).group) :
     LineInPlaneCond ((FamilyPermutations n).linSolRep M S) := by
@@ -53,7 +54,7 @@ lemma lineInPlaneCond_eq_last' {S : (PureU1 (n.succ.succ)).LinSols} (hS : LineIn
     (h : ¬ (S.val ((Fin.last n).castSucc))^2 = (S.val ((Fin.last n).succ))^2) :
     (2 - n) * S.val (Fin.last (n + 1)) =
     - (2 - n)* S.val (Fin.castSucc (Fin.last n)) := by
-  erw [sq_eq_sq_iff_eq_or_eq_neg] at h
+  rw [sq_eq_sq_iff_eq_or_eq_neg] at h
   rw [LineInPlaneCond] at hS
   simp only [LineInPlaneProp] at hS
   simp only [Nat.succ_eq_add_one, Fin.succ_last, not_or] at h
@@ -108,7 +109,7 @@ lemma linesInPlane_eq_sq {S : (PureU1 (n.succ.succ.succ.succ.succ)).LinSols}
   intro M
   exact lineInPlaneCond_eq_last (lineInPlaneCond_perm hS M)
 
-theorem linesInPlane_constAbs {S : (PureU1 (n.succ.succ.succ.succ.succ)).LinSols}
+lemma linesInPlane_constAbs {S : (PureU1 (n.succ.succ.succ.succ.succ)).LinSols}
     (hS : LineInPlaneCond S) : ConstAbs S.val := by
   intro i j
   rcases eq_or_ne i j with hij | hij
@@ -153,7 +154,7 @@ lemma linesInPlane_constAbs_four (S : (PureU1 4).Sols)
   · rw [hij]
   · exact linesInPlane_eq_sq_four hS i j hij
 
-theorem linesInPlane_constAbs_AF (S : (PureU1 (n.succ.succ.succ.succ)).Sols)
+lemma linesInPlane_constAbs_AF (S : (PureU1 (n.succ.succ.succ.succ)).Sols)
     (hS : LineInPlaneCond S.1.1) : ConstAbs S.val := by
   induction n
   · exact linesInPlane_constAbs_four S hS

@@ -25,7 +25,7 @@ variable {A B : HermitianMat d 𝕜} {x : ℝ}
 
 noncomputable section
 
-theorem Matrix.IsHermitian.log_smul_of_ne_zero {A : Matrix d d 𝕜} (hA : A.IsHermitian) (hx : x ≠ 0) :
+lemma Matrix.IsHermitian.log_smul_of_ne_zero {A : Matrix d d 𝕜} (hA : A.IsHermitian) (hx : x ≠ 0) :
     cfc Real.log (x • A) = (Real.log x) • cfc (if · = 0 then (0 : ℝ) else 1) A + cfc Real.log A := by
   have hCFC : cfc (Real.log ∘ (x * ·)) A = cfc Real.log (x • A) := by
     exact cfc_comp_smul x Real.log _ (by fun_prop) hA
@@ -58,7 +58,7 @@ theorem _root_.Commute.exp_right' (hAB : Commute A.mat B.mat) :
   rw [exp]; commutes
 
 @[simp]
-theorem reindex_exp (e : d ≃ d₂) : (A.reindex e).exp = A.exp.reindex e :=
+lemma reindex_exp (e : d ≃ d₂) : (A.reindex e).exp = A.exp.reindex e :=
   cfc_reindex A Real.exp e
 
 variable (A) in
@@ -103,35 +103,37 @@ end exp
 def log (A : HermitianMat d 𝕜) : HermitianMat d 𝕜 :=
   A.cfc Real.log
 
+/-- Primed because `Commute.log_left` refers to `NormedSpace.log` instead of `HermitianMat.log`. -/
 @[aesop unsafe apply 50% (rule_sets := [Commutes])]
-theorem _root_.Commute.log_left (hAB : Commute A.mat B.mat) :
+lemma _root_.Commute.log_left' (hAB : Commute A.mat B.mat) :
     Commute (A.log).mat B.mat := by
   rw [log]; commutes
 
+/-- Primed because `Commute.log_right` refers to `NormedSpace.log` instead of `HermitianMat.log`. -/
 @[aesop unsafe apply 50% (rule_sets := [Commutes])]
-theorem _root_.Commute.log_right (hAB : Commute A.mat B.mat) :
+lemma _root_.Commute.log_right' (hAB : Commute A.mat B.mat) :
     Commute A.mat (B.log).mat := by
   rw [log]; commutes
 
 @[simp]
-theorem reindex_log (e : d ≃ d₂) : (A.reindex e).log = A.log.reindex e :=
+lemma reindex_log (e : d ≃ d₂) : (A.reindex e).log = A.log.reindex e :=
   cfc_reindex A Real.log e
 
 @[simp]
-theorem log_zero : (0 : HermitianMat d 𝕜).log = 0 := by
+lemma log_zero : (0 : HermitianMat d 𝕜).log = 0 := by
   simp [log]
 
 @[simp]
-theorem log_one : (1 : HermitianMat d 𝕜).log = 0 := by
+lemma log_one : (1 : HermitianMat d 𝕜).log = 0 := by
   simp [log]
 
-theorem log_smul_of_pos (A : HermitianMat d 𝕜) (hx : x ≠ 0) :
+lemma log_smul_of_pos (A : HermitianMat d 𝕜) (hx : x ≠ 0) :
     (x • A).log = Real.log x • A.supportProj + A.log := by
   ext1
   convert! A.H.log_smul_of_ne_zero hx
-  simp [cfc, log, supportProj_eq_cfc]
+  simp [log, supportProj_eq_cfc]
 
-theorem log_smul {A : HermitianMat d 𝕜} {x : ℝ} (hx : x ≠ 0) [NonSingular A] :
+lemma log_smul {A : HermitianMat d 𝕜} {x : ℝ} (hx : x ≠ 0) [NonSingular A] :
     (x • A).log = Real.log x • 1 + A.log := by
   simp [log_smul_of_pos A hx]
 
@@ -139,7 +141,7 @@ theorem log_smul {A : HermitianMat d 𝕜} {x : ℝ} (hx : x ≠ 0) [NonSingular
 The inverse function is operator antitone for positive definite matrices.
 -/
 open ComplexOrder MatrixOrder in
-theorem inv_antitone (hA : A.mat.PosDef) (h : A ≤ B) : B⁻¹ ≤ A⁻¹ := by
+lemma inv_antitone (hA : A.mat.PosDef) (h : A ≤ B) : B⁻¹ ≤ A⁻¹ := by
   -- Since $B - A$ is positive semidefinite, we can write it as $C^*C$ for some matrix $C$.
   obtain ⟨C, hC⟩ : ∃ C : Matrix d d 𝕜, B.mat - A.mat = C.conjTranspose * C := by
     classical
@@ -235,7 +237,7 @@ theorem logApprox_mono {x y : HermitianMat d 𝕜} (hx : x.mat.PosDef) (hy : y.m
         exact h_inv_cont.comp ( continuous_subtype_val.tendsto _ );
       · fun_prop;
       · intro t ht;
-        simp only [Set.mem_setOf_eq, mat_add, mat_smul, mat_one]
+        simp only [Set.mem_ofPred_eq, mat_add, mat_smul, mat_one]
         rw [Matrix.posDef_iff_dotProduct_mulVec] at hx ⊢
         refine' ⟨ _, _ ⟩;
         · exact H ((fun t => x + t • 1) t);
@@ -274,7 +276,7 @@ theorem logApprox_mono {x y : HermitianMat d 𝕜} (hx : x.mat.PosDef) (hy : y.m
           simp_all [ Matrix.inv_def ];
           exact ContinuousOn.smul ( h_cont_det.inv₀ fun t ht => h_inv t ht.1 ht.2 ) h_cont_adj;
         convert h_cont_inv using 1;
-      rw [ continuousOn_iff_continuous_restrict ] at *;
+      rw [ continuousOn_iff_continuous_domRestrict ] at *;
       exact continuous_induced_rng.mpr h_cont
   rw [ intervalIntegral.integral_of_le hT.le, intervalIntegral.integral_of_le hT.le ];
   apply_rules [ MeasureTheory.integral_mono_ae ];
@@ -313,7 +315,7 @@ Definition of the scalar log approximation and its value.
 noncomputable def scalarLogApprox (T : ℝ) (u : ℝ) : ℝ :=
   ∫ t in (0)..T, ((1 + t)⁻¹ - (u + t)⁻¹)
 
-theorem scalarLogApprox_eq (x T : ℝ) (hx : 0 < x) (hT : 0 < T) :
+lemma scalarLogApprox_eq (x T : ℝ) (hx : 0 < x) (hT : 0 < T) :
     scalarLogApprox T x = Real.log x + Real.log ((1 + T) / (x + T)) := by
   convert Real.integral_inv_sub_inv_finite x T hx hT using 1;
   unfold scalarLogApprox; norm_num
@@ -406,7 +408,7 @@ lemma tendsto_logApprox {x : HermitianMat d 𝕜} (hx : x.mat.PosDef) :
 --PULLOUT
 open ComplexOrder in
 omit [DecidableEq d] [Fintype d] in
-theorem posDef_of_posDef_le (hA : A.mat.PosDef) (hAB : A ≤ B) : B.mat.PosDef := by
+lemma posDef_of_posDef_le (hA : A.mat.PosDef) (hAB : A ≤ B) : B.mat.PosDef := by
   rw [le_iff] at hAB
   convert hA.add_posSemidef hAB
   simp
@@ -434,7 +436,7 @@ theorem le_of_exp_commute (hAB₂ : A.exp ≤ B.exp) :
   · exact hAB₂
 
 set_option maxHeartbeats 10000000 in
-open ComplexOrder Matrix in
+open ComplexOrder _root_.HermitianMat.Matrix in
 /--
 The inverse function is operator convex on positive definite matrices.
 -/
@@ -540,7 +542,8 @@ lemma inv_shift_convex {x y : HermitianMat d 𝕜} (hx : x.mat.PosDef) (hy : y.m
   ext
   simp [add_assoc, add_left_comm, hab, ← add_smul]
 
-open MeasureTheory intervalIntegral ComplexOrder Matrix in
+open MeasureTheory intervalIntegral ComplexOrder in
+open _root_.HermitianMat.Matrix in
 open scoped Matrix.Norms.Frobenius in
 set_option backward.isDefEq.respectTransparency false in
 /--
@@ -628,6 +631,7 @@ theorem log_concave {x y : HermitianMat d 𝕜} (hx : x.mat.PosDef) (hy : y.mat.
 /-
 The logarithm of the Kronecker product of two diagonal Hermitian matrices is the sum of the Kronecker products of their logarithms with the identity matrix.
 -/
+set_option backward.isDefEq.respectTransparency false in
 lemma log_kron_diagonal {m n 𝕜 : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [RCLike 𝕜]
     {d₁ : m → ℝ} {d₂ : n → ℝ} (h₁ : ∀ i, 0 < d₁ i) (h₂ : ∀ j, 0 < d₂ j) :
     (diagonal 𝕜 d₁ ⊗ₖ diagonal 𝕜 d₂).log =
@@ -667,7 +671,7 @@ lemma log_conj_unitary (A : HermitianMat d 𝕜) (U : Matrix.unitaryGroup d 𝕜
   cfc_conj_unitary _ Real.log U
 
 open RealInnerProductSpace in
-theorem inner_log_smul_of [NonSingular A] {x : ℝ} (hx : x ≠ 0) :
+lemma inner_log_smul_of [NonSingular A] {x : ℝ} (hx : x ≠ 0) :
     ⟪(x • A).log, B⟫ = Real.log x * B.trace + ⟪A.log, B⟫ := by
   simp [log_smul hx, inner_add_left]
 

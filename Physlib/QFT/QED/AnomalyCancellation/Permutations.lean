@@ -53,6 +53,7 @@ lemma accGrav_invariant {n : ℕ} (f : (PermGroup n)) (S : (PureU1 n).Charges) :
   simp
 
 open BigOperators
+set_option backward.isDefEq.respectTransparency false in
 lemma accCube_invariant {n : ℕ} (f : (PermGroup n)) (S : (PureU1 n).Charges) :
     accCube n (permCharges f S) = accCube n S := by
   rw [accCube_explicit, accCube_explicit]
@@ -224,6 +225,7 @@ lemma permThree_thd : (permThree hij hjk hik hij' hjk' hik').toFun k' = k := by
 
 end permThree
 
+set_option backward.isDefEq.respectTransparency false in
 lemma Prop_two (P : ℚ × ℚ → Prop) {S : (PureU1 n).LinSols}
     {a b : Fin n} (hab : a ≠ b)
     (h : ∀ (f : (FamilyPermutations n).group),
@@ -237,9 +239,10 @@ lemma Prop_two (P : ℚ × ℚ → Prop) {S : (PureU1 n).LinSols}
   change P
     (S.val ((permTwo hij hab).toFun a),
     S.val ((permTwo hij hab).toFun b)) at h1
-  erw [permTwo_fst,permTwo_snd] at h1
+  rw [permTwo_fst, permTwo_snd] at h1
   exact h1
 
+set_option backward.isDefEq.respectTransparency false in
 lemma Prop_three (P : ℚ × ℚ × ℚ → Prop) {S : (PureU1 n).LinSols}
     {a b c : Fin n} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (h : ∀ (f : (FamilyPermutations n).group),
@@ -256,7 +259,7 @@ lemma Prop_three (P : ℚ × ℚ × ℚ → Prop) {S : (PureU1 n).LinSols}
     (S.val ((permThree hij hjk hik hab hbc hac).toFun a),
     S.val ((permThree hij hjk hik hab hbc hac).toFun b),
     S.val ((permThree hij hjk hik hab hbc hac).toFun c)) at h1
-  erw [permThree_fst,permThree_snd, permThree_thd] at h1
+  rw [permThree_fst,permThree_snd, permThree_thd] at h1
   exact h1
 
 end PureU1

@@ -8,9 +8,58 @@ public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Physlib.Meta.TODO.Basic
-public import Mathlib
+public import Mathlib.Analysis.Matrix.Order
 /-!
 # Stinespring dilation
+
+Kraus maps, the Stinespring isometry and unitary dilation, and completion of Kraus families.
+
+## i. Overview
+
+Completely positive maps on matrices over an `RCLike` field, given by a Kraus family `K`, act as
+`krausApply K ρ = ∑ i, K i * ρ * (K i)ᴴ`. The Stinespring operator `stinespringOp K` (often `V`)
+stacks the Kraus operators into one matrix, and the Kraus map is recovered as the partial trace of
+`V ρ Vᴴ`. For a trace-preserving family `V` is an isometry; its columns are extended to an
+orthonormal basis to build a unitary dilation `Ud`, which acts on `ρ` tensored with an ancilla
+state. A trace non-increasing family is completed to a trace-preserving one by adding one extra
+Kraus operator.
+
+There is a different version of the Stinespring dilation in `QuantumInfo.Channels.CPTP`; see the
+TODO in this file about unifying the two.
+
+## ii. Key results
+
+- `krausApply` : the completely positive map of a Kraus family.
+- `IsKrausChannel`, `QuantumOperation` : trace-preserving and trace non-increasing Kraus families.
+- `densityMatrix` : density matrices.
+- `tr₂` : the partial trace over the second factor.
+- `stinespringOp` : the Stinespring isometry `V`.
+- `stinespringForm_CPTP_isometry` : `V` is an isometry for a trace-preserving family.
+- `Ud`, `Ud_unitary` : the unitary dilation, and its unitarity.
+- `stinespringGeneralForm_works`, `stinespringUnitaryForm_works` : the dilation forms reproduce
+  `krausApply K`.
+- `krausCompletion`, `krausCompletion_isometry_of_TNI` : the completion of a trace non-increasing
+  family, and its isometry property.
+- `CPTP_of_CPTNI` : every quantum operation extends to a quantum channel.
+- `stinespringForm_eq` : a version of the Stinespring dilation theorem,
+  `tr₂ (stinespringDilation K ρ) = krausApply K ρ`.
+
+## iii. Table of contents
+
+- A. Kraus maps and density matrices
+- B. The Stinespring isometry
+- C. Extending the Stinespring columns to an orthonormal basis
+- D. The unitary dilation
+- E. Stinespring forms
+- F. The Kraus completion
+- G. Partial traces and unitary dilations
+- H. Completing quantum operations to channels
+- I. The Stinespring dilation theorem
+
+## iv. References
+
+* None.
+
 -/
 
 @[expose] public section
@@ -22,6 +71,12 @@ TODO "There is a different version of the Stienspring dilation in
   do not restrict to `ℂ`. This is something we should modify in `QuantumInfo`."
 
 open Matrix MatrixOrder ComplexOrder RCLike TensorProduct Kronecker
+
+/-!
+
+## A. Kraus maps and density matrices
+
+-/
 
 /-- Completely positive map given by a (not necessarily minimal) Kraus family. -/
 def krausApply {R : Type*} [Mul R] [Star R] [AddCommMonoid R]
@@ -38,8 +93,8 @@ lemma krausApply.posSemidef {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
     (krausApply K ρ).PosSemidef :=
   posSemidef_sum _ fun _ _ => hρ.mul_mul_conjTranspose_same _
 
-/-- Quantum channel. -/
-def QuantumChannel {R : Type*} [Mul R] [One R] [Star R] [AddCommMonoid R]
+/-- A Kraus family defines a quantum channel: its Kraus operators satisfy `∑ Kᵢᴴ Kᵢ = 1`. -/
+def IsKrausChannel {R : Type*} [Mul R] [One R] [Star R] [AddCommMonoid R]
     {q r : Type*} [Fintype q] [Fintype r] [DecidableEq q]
     (K : r → Matrix q q R) :=
   ∑ i, (K i)ᴴ * K i = 1
@@ -63,6 +118,12 @@ def densityMatrix.convexComb {R : Type*} [RCLike R]
   · rw [trace_add, trace_smul, smul_eq_mul, trace_smul, ρ₀.2.2, ρ₁.2.2]
     simp⟩
 
+/-!
+
+## B. The Stinespring isometry
+
+-/
+
 /-- Also known as `partialTraceRight`. -/
 def tr₂ {R : Type*} [Ring R] {m n m' : Type*} [Fintype n]
     (ρ : Matrix (m × n) (m' × n) R) : Matrix m m' R :=
@@ -75,6 +136,13 @@ def stinespringOp {R : Type*} [Ring R]
   let V₀ : Matrix (m × r) (m × Fin 1) R :=
     ∑ i, K i ⊗ₖ single i (0 : Fin 1) (1 : R)
   fun x y => V₀ x (y,0)
+
+/-- Entrywise formula for the Stinespring isometry: its `((x₁, x₂), y)` entry is `K x₂ x₁ y`. -/
+theorem stinespringOp_apply {R : Type*} [Ring R] {m r : Type*} [Fintype r] [DecidableEq r]
+    (K : r → Matrix m m R) (x : m × r) (y : m) :
+    stinespringOp K x y = K x.2 x.1 y := by
+  unfold stinespringOp
+  simp [Matrix.sum_apply, Matrix.kroneckerMap_apply, Matrix.single_apply]
 
 /-- The Stinespring dilation. -/
 def stinespringDilation {R : Type*} [Ring R] [StarRing R]
@@ -96,13 +164,13 @@ lemma stinespringOp_adjoint_mul_self {R : Type*} [Ring R] [StarRing R]
     (K : r → Matrix m m R) :
     ∑ i, star K i * K i = (stinespringOp K)ᴴ * stinespringOp K := by
   ext i j
-  unfold stinespringOp
   rw [Matrix.mul_apply]
   rw [Matrix.sum_apply]
-  simp only [Pi.star_apply, Matrix.mul_apply, star_apply, single, Fin.isValue, Matrix.sum_apply,
-    kroneckerMap_apply, of_apply, and_true, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte, conjTranspose_apply];
-  erw [ Finset.sum_product, Finset.sum_comm ]
+  simp only [conjTranspose_apply]
+  simp only [stinespringOp, Pi.star_apply, Matrix.mul_apply, star_apply, single, Fin.isValue,
+    Matrix.sum_apply, kroneckerMap_apply, of_apply, and_true, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte];
+  rw [Fintype.sum_prod_type, Finset.sum_comm]
 
 /-- A useful identity for completely positive, trace non-increasing maps. -/
 lemma stinespringForm_CPTNI {R : Type*} [RCLike R]
@@ -139,7 +207,7 @@ lemma stinespringOrtho {R : Type*} [RCLike R]
     have h₁ : (((stinespringOp K)ᴴ * stinespringOp K) i j)
       = ((1 : Matrix m m R) i j) := by
       rw [stinespringForm_CPTP_isometry hK]
-    rw [mul_apply] at h₁
+    rw [Matrix.mul_apply] at h₁
     by_cases g₀ : i = j
     · subst i
       simp only [conjTranspose_apply, star_def, one_apply_eq] at h₁
@@ -150,7 +218,7 @@ lemma stinespringOrtho {R : Type*} [RCLike R]
       simp_rw [RCLike.conj_mul]
       norm_cast
       exact EuclideanSpace.norm_sq_eq (WithLp.toLp 2 fun i ↦ α i j)
-    · rw [if_neg g₀]
+    · rw [ite_eq_right g₀]
       have : (1 : Matrix m m R) i j = 0 := by
         exact one_apply_ne' fun a ↦ g₀ (id (Eq.symm a))
       rw [this] at h₁
@@ -159,6 +227,12 @@ lemma stinespringOrtho {R : Type*} [RCLike R]
       congr
       ext x
       ring_nf
+
+/-!
+
+## C. Extending the Stinespring columns to an orthonormal basis
+
+-/
 
 /-- `m` will of course be finite and bounded by `n` here,
 but no need to assume or prove that.
@@ -305,7 +379,7 @@ lemma onbPart_inner {R : Type*} [RCLike R] {m r : ℕ} {K : Fin r → Matrix (Fi
                 simp only [SetLike.coe_eq_coe, EmbeddingLike.apply_eq_iff_eq,
                   Subtype.mk.injEq, Prod.mk.injEq, not_and]
                 intro hyz
-                contrapose! h
+                contrapose h
                 have : y.2.1 ≠ z := Fin.val_ne_of_ne hy
                 have : x.2.1 ≠ z := Fin.val_ne_of_ne hx
                 have : y.2.1 = x.2.1 := by
@@ -327,6 +401,12 @@ lemma onbPart_norm {R : Type*} [RCLike R] {m r : ℕ} {K : Fin r → Matrix (Fin
   (exists_orthonormalBasis R theRangeᗮ).choose_spec.choose.orthonormal.1 _
 
 
+
+/-!
+
+## D. The unitary dilation
+
+-/
 
 /-- Also known as `unitaryDilation`. Respects x,y order. -/
 def Ud {R : Type*} [RCLike R] {m r : ℕ}
@@ -375,7 +455,7 @@ theorem Ud_orthonormal₁ {R : Type*} [RCLike R] {m r : ℕ} {K : Fin r → Matr
           fun j => WithLp.toLp 2 fun i ↦ stinespringOp K i j
     split_ifs with g₀ g₁ g₂
     · apply (stinespringOrtho hK).2
-      contrapose! h
+      contrapose h
       refine Prod.ext_iff.mpr ?_
       constructor
       · tauto
@@ -449,7 +529,7 @@ theorem unitary_of_orthonormal {R : Type*} [RCLike R]
     (α : Matrix (m × r) (m × r) R)
   (h₀ : Orthonormal R fun i ↦ WithLp.toLp 2 (α i)) : α * star α = 1 := by
     ext i j
-    rw [mul_apply]
+    rw [Matrix.mul_apply]
     apply star_injective
     simp only [star_apply, star_def, star_sum, star_mul', RingHomCompTriple.comp_apply,
       RingHom.id_apply]
@@ -496,6 +576,12 @@ lemma Ud_unitary {R : Type*} [RCLike R]
      · exact this
      · exact (mul_eq_one_comm_of_card_eq _ _ _ rfl).mp this
 
+/-!
+
+## E. Stinespring forms
+
+-/
+
 open Kronecker TensorProduct
 
 /-- Taking the partial trace of a tensor product with a matrix of trace 1 is the
@@ -541,17 +627,14 @@ theorem tracefree_version {R : Type*} [RCLike R]
     (ρ : Matrix m m R) :
     let K' := fun i x y => star <| K i y x; let U := (stinespringOp K');
     Uᴴ * (ρ ⊗ₖ (1 : Matrix r r R)) * U = stinespringForm K ρ := by
-  -- Since my proof broke in 4.27 -> 4.31, here's Aristotle's proof.
-  simp only [stinespringOp, star_def, Fin.isValue, stinespringForm, stinespringDilation];
+  show (stinespringOp fun i => (K i)ᴴ)ᴴ * (ρ ⊗ₖ (1 : Matrix r r R)) *
+      (stinespringOp fun i => (K i)ᴴ) = stinespringForm K ρ
   ext x y
-  simp only [Fin.isValue, Matrix.mul_apply, conjTranspose_apply, star_def, kroneckerMap_apply,
-    Matrix.one_apply, mul_ite, mul_one, mul_zero, tr₂]
-  ring_nf;
-  simp only [Fin.isValue, Matrix.sum_apply, kroneckerMap_apply, map_sum, map_mul,
-    RingHomCompTriple.comp_apply, RingHom.id_apply, Fintype.sum_prod_type, Finset.sum_ite_eq',
-    Finset.mem_univ, ↓reduceIte];
-  simp only [single, Fin.isValue, of_apply, and_true, MonoidWithZeroHom.map_ite_one_zero, mul_ite,
-    mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte];
+  simp only [stinespringForm, stinespringDilation, tr₂, Matrix.mul_apply]
+  simp only [conjTranspose_apply]
+  simp only [stinespringOp_apply, conjTranspose_apply, star_star, kroneckerMap_apply,
+    Matrix.one_apply, mul_ite, mul_one, mul_zero, Fintype.sum_prod_type,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
   exact Finset.sum_comm
 
 /-- A Heisberg picture / Schrödinger picture view of the Stinespring dilation. -/
@@ -605,32 +688,12 @@ theorem unitaryForm_of_general {R : Type*} [RCLike R] {m r : ℕ}
     (hK : ∑ i, (K i)ᴴ * K i = 1) (z : Fin r) :
     stinespringGeneralForm K z (Ud hK z) =
     stinespringUnitaryForm hK z := by
-  unfold
-    stinespringUnitaryForm tr₂ Ud
-    stinespringGeneralForm dilation generalDilation tr₂
-  ext a b
-  congr
-  ext c
-  repeat rw [mul_apply]
-  repeat rw [Fintype.sum_prod_type]
-  congr
-  ext d
-  congr
-  ext e
-  repeat rw [mul_apply]
-  simp only [kroneckerMap_apply, ite_mul, dite_mul,
-    conjTranspose_apply, star_def]
-  repeat rw [Fintype.sum_prod_type]
-  congr
-  · ext f
-    congr
-    ext g
-    simp only [ite_eq_right_iff, left_eq_dite_iff, mul_eq_mul_right_iff, mul_eq_zero]
-    intro hg
-    subst g
-    intro h
-    simp at h ⊢
-  · split_ifs with g₀ <;> rfl
+  have h : dilation K z (Ud hK z) = Ud hK z := by
+    ext x y
+    by_cases hy : y.2 = z <;> simp [dilation, generalDilation, Ud, hy]
+  funext ρ
+  simp only [stinespringGeneralForm, stinespringUnitaryForm]
+  rw [h]
 
 /-- The Stinespring unitary form as a general form applied to the unitary dilation. -/
 theorem unitaryForm_of_general_e {R : Type*} [RCLike R] {m r : ℕ}
@@ -638,32 +701,12 @@ theorem unitaryForm_of_general_e {R : Type*} [RCLike R] {m r : ℕ}
     (hK : ∑ i, (K i)ᴴ * K i = 1) (z : Fin r) (e : Matrix (Fin r) (Fin r) R) :
     stinespringGeneralFormE K z e (Ud hK z) =
     stinespringUnitaryFormE hK z e := by
-  unfold
-    stinespringUnitaryFormE tr₂ Ud
-    stinespringGeneralFormE dilation generalDilation tr₂
-  ext a b
-  congr
-  ext c
-  repeat rw [mul_apply]
-  repeat rw [Fintype.sum_prod_type]
-  congr
-  ext d
-  congr
-  ext e
-  repeat rw [mul_apply]
-  simp only [kroneckerMap_apply, ite_mul, dite_mul,
-    conjTranspose_apply, star_def]
-  repeat rw [Fintype.sum_prod_type]
-  congr
-  · ext f
-    congr
-    ext g
-    simp only [ite_eq_right_iff, left_eq_dite_iff, mul_eq_mul_right_iff, mul_eq_zero]
-    intro hg
-    subst g
-    intro h
-    simp at h ⊢
-  · split_ifs with g₀ <;> rfl
+  have h : dilation K z (Ud hK z) = Ud hK z := by
+    ext x y
+    by_cases hy : y.2 = z <;> simp [dilation, generalDilation, Ud, hy]
+  funext ρ
+  simp only [stinespringGeneralFormE, stinespringUnitaryFormE]
+  rw [h]
 
 
 /--
@@ -677,25 +720,20 @@ lemma stinespringGeneralForm_works {R : Type*} [RCLike R] {m r : ℕ}
     (K : Fin r → Matrix (Fin m) (Fin m) R) (z : Fin r)
     (M : Matrix (Fin m × Fin r) (Fin m × Fin r) R) :
     stinespringGeneralForm K z M = krausApply K := by
-      -- my 4.27 proof failed in 4.31 so this is Aristotle:
-      unfold stinespringGeneralForm krausApply dilation generalDilation stinespringOp tr₂;
-      ext ρ i j;
-      simp only [Fin.isValue, Matrix.sum_apply, kroneckerMap_apply, Matrix.mul_apply, ite_mul,
-        conjTranspose_apply, star_def];
-      simp only [single, Fin.isValue, of_apply, and_true, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Finset.sum_ite, not_and,
-        Finset.sum_const_zero, add_zero];
-      refine Finset.sum_congr rfl fun x _ => ?_
-      rw [ ← Finset.sum_subset
-        (Finset.subset_univ (Finset.image (fun y : Fin m => ( y, z ) ) Finset.univ))]
-      · rw [ Finset.sum_image ]
-        · simp only [and_true, Finset.sum_filter, ite_not, ↓reduceIte];
-          refine Finset.sum_congr rfl fun y _ => ?_
-          erw [ Finset.sum_product, Finset.sum_product ]
-          simp [ Finset.sum_ite, Finset.filter_eq', Finset.filter_ne' ];
-        · simp only [Finset.coe_univ, Set.injOn_univ];
-          exact fun a b h => by injection h;
-      · aesop
+      funext ρ
+      ext i j
+      simp only [stinespringGeneralForm, krausApply, tr₂, Matrix.sum_apply, Matrix.mul_apply,
+        conjTranspose_apply, Finset.sum_mul]
+      simp [dilation, generalDilation, stinespringOp_apply, kroneckerMap_apply,
+        Matrix.single_apply, apply_ite star, ite_and, Fintype.sum_prod_type, mul_ite, ite_mul,
+        Finset.sum_ite_eq]
+      simp only [@eq_comm _ z]
+      have hite : ∀ (c : Prop) [Decidable c] (A B C : R),
+          (if c then (if c then A else B) else (if c then C else 0)) = if c then A else 0 := by
+        intro c _ A B C
+        split_ifs <;> rfl
+      simp_rw [hite]
+      simp [Finset.sum_ite_eq']
 
 
 /--
@@ -711,6 +749,12 @@ lemma stinespringUnitaryForm_works {R : Type*} [RCLike R] {m r : ℕ}
   rw [← stinespringGeneralForm_works K z (Ud hK z) ]
   rw [unitaryForm_of_general]
 
+/-!
+
+## F. The Kraus completion
+
+-/
+
 /-- The "orthogonal" CPTP completion of a CPTNI map.
 `Vtilde` is an alternative name for `krausCompletion`.
 -/
@@ -719,13 +763,6 @@ def krausCompletion {R : Type*} [RCLike R] {m r : ℕ}
     Matrix (Fin m × Fin (r+1)) (Fin m) R := fun x => dite (x.2 < r)
   (fun H => stinespringOp K ⟨x.1, ⟨x.2, H⟩⟩)
   fun _ => (CFC.sqrt (1 - (stinespringOp K)ᴴ * (stinespringOp K)) : Matrix _ _ _) x.1
-
-/-- Entrywise formula for the Stinespring isometry: its `((x₁, x₂), y)` entry is `K x₂ x₁ y`. -/
-theorem stinespringOp_apply {R : Type*} [Ring R] {m r : Type*} [Fintype r] [DecidableEq r]
-    (K : r → Matrix m m R) (x : m × r) (y : m) :
-    stinespringOp K x y = K x.2 x.1 y := by
-  unfold stinespringOp
-  simp [Matrix.sum_apply, Matrix.kroneckerMap_apply, Matrix.single_apply]
 
 /-- The Gram matrix of the Stinespring isometry is `∑ i, (K i)ᴴ * K i`. -/
 theorem stinespringOp_gram {R : Type*} [RCLike R] {m r : ℕ}
@@ -764,7 +801,7 @@ lemma krausCompletion_isometry_of_TNI {R : Type*} [RCLike R] {m r : ℕ}
     intro x i c
     rw [hS]
     unfold krausCompletion
-    rw [dif_pos (by exact i.isLt)]
+    rw [dite_eq_left (by exact i.isLt)]
     congr 1
   -- The last block of the completion is `W`.
   have hlast : ∀ (x : Fin m) (c : Fin m),
@@ -772,7 +809,7 @@ lemma krausCompletion_isometry_of_TNI {R : Type*} [RCLike R] {m r : ℕ}
     intro x c
     rw [hW, hS]
     unfold krausCompletion
-    rw [dif_neg (by simp)]
+    rw [dite_eq_right (by simp)]
   -- `Cᴴ * C = Sᴴ * S + Wᴴ * W` by splitting the row sum into the first `r` blocks and the last.
   have key : (krausCompletion K)ᴴ * krausCompletion K = Sᴴ * S + Wᴴ * W := by
     ext a b
@@ -794,6 +831,12 @@ lemma krausCompletion_isometry_of_TNI {R : Type*} [RCLike R] {m r : ℕ}
   rw [key, hWW]
   abel
 
+
+/-!
+
+## G. Partial traces and unitary dilations
+
+-/
 
 /-- A unital operator. -/
 def unital {R : Type*} [RCLike R] {m r : ℕ}
@@ -838,18 +881,24 @@ lemma trace_tr₂ {R : Type*} [RCLike R] {m n : ℕ}
     trace ρ = trace (tr₂ ρ) := Fintype.sum_prod_type fun x ↦ ρ x x
 
 
+/-!
+
+## H. Completing quantum operations to channels
+
+-/
+
 /-- The Kraus completion as a map from
 operations to channels. -/
 def krausCompletionChannelMap {R : Type*} [RCLike R] {q r : ℕ}
     {K : Fin r → Matrix (Fin q) (Fin q) R} (hK : QuantumOperation K) :
-    {K : Fin (r+1) → Matrix (Fin q) (Fin q) R | QuantumChannel K} := by
+    {K : Fin (r+1) → Matrix (Fin q) (Fin q) R | IsKrausChannel K} := by
   constructor
   swap
   · exact fun i x => krausCompletion K (x, i)
-  · unfold QuantumChannel
+  · unfold IsKrausChannel
     rw [← krausCompletion_isometry_of_TNI hK]
     ext x y
-    rw [mul_apply, Fintype.sum_prod_type, Finset.sum_comm, Matrix.sum_apply]
+    rw [Matrix.mul_apply, Fintype.sum_prod_type, Finset.sum_comm, Matrix.sum_apply]
     congr
 
 
@@ -859,7 +908,7 @@ lemma CPTP_of_CPTNI {R : Type*} [RCLike R]
     {K : Fin r → Matrix (Fin q) (Fin q) R}
     (hq : QuantumOperation K) :
     ∃ K' : Fin (r+1) → Matrix (Fin q) (Fin q) R,
-    QuantumChannel K' ∧
+    IsKrausChannel K' ∧
     ∀ i, ∀ H : i ≠ Fin.last r, K' i = K ⟨i.1, Fin.val_lt_last H⟩ := by
   use (fun i x => krausCompletion K (x, i))
   constructor
@@ -876,10 +925,14 @@ lemma CPTP_of_CPTNI {R : Type*} [RCLike R]
         omega
       simp_rw [this]
       ext a b
-      erw [Finset.sum_apply]
-      erw [Finset.sum_fn]
-      simp
+      simp [Matrix.sum_apply]
     · exact False.elim <| H <| Fin.eq_last_of_not_lt g₀
+
+/-!
+
+## I. The Stinespring dilation theorem
+
+-/
 
 /-- Partial trace on the left of a tensor product. -/
 def partialTraceLeft {R : Type*} [RCLike R]
@@ -893,8 +946,6 @@ theorem stinespringForm_eq {R : Type*} [RCLike R] {m r : ℕ}
     (K : Fin r → Matrix (Fin m) (Fin m) R)
     (ρ : Matrix (Fin m) (Fin m) R) :
     tr₂ (stinespringDilation K ρ) = krausApply K ρ := by
-  unfold tr₂ stinespringDilation krausApply
   ext i j
-  simp only [stinespringOp, Fin.isValue, Matrix.mul_apply, conjTranspose_apply, star_def]
-  simp [Matrix.mul_apply, Finset.sum_mul, Matrix.sum_apply, kroneckerMap_apply,
-    Matrix.single]
+  simp only [tr₂, stinespringDilation, krausApply, Matrix.sum_apply, Matrix.mul_apply,
+    conjTranspose_apply, stinespringOp_apply, Finset.sum_mul]
