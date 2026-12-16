@@ -6,8 +6,8 @@ Authors: Gregory J. Loges
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.MeasureTheory.Measure.Complex
-public import Mathlib.MeasureTheory.VectorMeasure.Order
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import Mathlib.MeasureTheory.VectorMeasure.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 public import Physlib.Mathematics.ForMathlib.HilbertSpace.HilbertBasis
 /-!
@@ -22,7 +22,7 @@ non-measurable sets are mapped to zero, and `univ` is mapped to the identity.
 This is implemented as a structure extending `VectorMeasure α (H →Lₚₜ[ℂ] H)` with additional
 fields constraining `μS A` to be a star projection for each set `A` and `μS univ = 1`.
 
-For each `x : H` there is an associated measure `μₓ` given by `μₓ A = ‖μS A x‖² = ⟪x, μS A x⟫ ≤ 1`.
+For each `x : H` there is an associated measure `μₓ` given by `μₓ A = ‖μS A x‖² = ⟪x, μS A x⟫ ≤ ‖x‖²`.
 
 Every Hilbert basis gives a spectral measure on its index set, for example the number states of
 the harmonic oscillator.
@@ -155,29 +155,25 @@ lemma inner_apply_self (A : Set α) (x : H) : ⟪x, μS A x⟫_ℂ = ‖μS A x�
   _ = ⟪μS A x, μS A x⟫_ℂ := ((μS.isStarProjection A).isSelfAdjoint.isSymmetric _ _).symm
   _ = ‖μS A x‖ ^ 2 := inner_self_eq_norm_sq_to_K _
 
-/-- The signed measure `A ↦ ⟪x, μS A x⟫`. -/
-def toSignedMeasure (x : H) : SignedMeasure α :=
-  ComplexMeasure.re (μS.toVectorMeasure.mapRange
-    ((innerSL ℂ x).comp (PointwiseConvergenceCLM.evalCLM _ H x)).toAddMonoidHom
-    ((innerSL ℂ x).comp (PointwiseConvergenceCLM.evalCLM _ H x)).continuous)
-
-lemma toSignedMeasure_apply (x : H) (A : Set α) : μS.toSignedMeasure x A = ‖μS A x‖ ^ 2 := by
-  rw [show μS.toSignedMeasure x A = RCLike.re ⟪x, μS A x⟫_ℂ from rfl, inner_apply_self]
-  norm_cast
+/-- The squared norms `‖μS A x‖²` add up over disjoint sets. -/
+lemma hasSum_norm_sq {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n))
+    (h : Pairwise (Disjoint on A)) (x : H) :
+    HasSum (fun n ↦ ‖μS (A n) x‖ ^ 2) (‖μS (⋃ n, A n) x‖ ^ 2) := by
+  simpa [inner_apply_self, ← Complex.ofReal_pow] using
+    ((μS.hasSum_apply hA h x).mapL (innerSL ℂ x)).mapL RCLike.reCLM
 
 /-- The measure `μₓ A = ‖μS A x‖²` of a vector `x`. -/
 def measure (x : H) : Measure α :=
-  (μS.toSignedMeasure x).toMeasureOfZeroLE Set.univ MeasurableSet.univ
-    ((VectorMeasure.le_restrict_univ_iff_le _ _).mpr fun A _ ↦ by simp [toSignedMeasure_apply])
+  Measure.ofMeasurable (fun A _ ↦ ENNReal.ofReal (‖μS A x‖ ^ 2)) (by simp) fun A hA h ↦ by
+    rw [(μS.hasSum_norm_sq hA h x).tsum_eq.symm,
+      ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (μS.hasSum_norm_sq hA h x).summable]
 
-instance (x : H) : IsFiniteMeasure (μS.measure x) := by
-  unfold measure
-  infer_instance
+instance (x : H) : IsFiniteMeasure (μS.measure x) :=
+  ⟨by simp [measure, Measure.ofMeasurable_apply _ MeasurableSet.univ]⟩
 
 lemma measure_real_apply (x : H) {A : Set α} (hA : MeasurableSet A) :
     (μS.measure x).real A = ‖μS A x‖ ^ 2 := by
-  rw [measure, SignedMeasure.toMeasureOfZeroLE_real_apply _ _ _ hA, univ_inter,
-    toSignedMeasure_apply]
+  simp [measureReal_def, measure, Measure.ofMeasurable_apply _ hA]
 
 /-- The measure of `x` has total mass `‖x‖²`. -/
 lemma measure_real_univ (x : H) : (μS.measure x).real Set.univ = ‖x‖ ^ 2 := by
