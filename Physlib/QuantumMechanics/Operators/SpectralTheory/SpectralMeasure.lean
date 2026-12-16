@@ -16,33 +16,28 @@ public import Physlib.Mathematics.ForMathlib.HilbertSpace.Parseval
 
 ## i. Overview
 
-A spectral measure `μS` on a measurable space `α` assigns an orthogonal projection on a Hilbert
-space `H` to every set. The whole space is sent to the identity, and the projections of countably
-many disjoint measurable sets add up to the projection of their union. The sum converges at every
-vector and not in the operator norm, since nonzero projections have norm one. A spectral measure
-is also called a resolution of the identity. The spectral theorem writes a self-adjoint operator as
-the integral of the identity against a spectral measure on `ℝ`.
+A spectral measure `μS` assigns to every set `A` of values an orthogonal projection `μS A` on the
+Hilbert space `H` of a quantum system. The set of all values gives the identity, and `‖μS A x‖²`
+is the Born probability of `A` in the state `x`. The spectral theorem writes every self-adjoint
+operator through a spectral measure on `ℝ`, which is why it is also called a resolution of the
+identity.
 
-For each `x : H` there is an associated measure `μₓ` given by `μₓ A = ‖μS A x‖² = ⟪x, μS A x⟫` of
-total mass `‖x‖²`. For a unit vector it is the probability distribution of the Born rule.
-
-A Hilbert basis `bᵢ` gives a spectral measure on its index set, which projects onto the closed
-span of the basis vectors with index in a set. For the number states of the harmonic oscillator
-this is the spectral measure of the number operator.
+The number states of the harmonic oscillator are an example. They form a Hilbert basis, and
+`μS A` projects onto the span of the number states with `n ∈ A`.
 
 ## ii. Key results
 
 - `SpectralMeasure` : A star projection-valued measure.
 - `comp_eq_of_inter` : For a spectral measure `μS` and measurable sets `A` and `B`,
     the composition `μS A ∘ μS B = μS (A ∩ B)`.
-- `distribution` : The measure `μₓ` of a vector `x`.
+- `distribution` : The Born probabilities of a vector `x`.
 - `ofHilbertBasis` : The spectral measure of a Hilbert basis.
 
 ## iii. Table of contents
 
 - A. Definition
 - B. Composition
-- C. The measure of a vector
+- C. Born probabilities
 - D. The spectral measure of a Hilbert basis
 
 ## iv. References
@@ -112,8 +107,7 @@ lemma of_union {A B : Set α} (h : Disjoint A B) (hA : MeasurableSet A) (hB : Me
     μS (A ∪ B) = μS A + μS B := by
   simp [toFun, VectorMeasure.of_union h hA hB]
 
-/-- The projections of countably many disjoint measurable sets add up to the projection of their
-  union at every vector. -/
+/-- The projections of disjoint sets add up at every vector. -/
 lemma hasSum_apply {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n)) (h : Pairwise (Disjoint on A))
     (x : H) : HasSum (fun n ↦ μS (A n) x) (μS (⋃ n, A n) x) := by
   have hx := PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mp (μS.m_iUnion hA h) x
@@ -150,7 +144,7 @@ lemma commute (A B : Set α) : Commute (μS A) (μS B) := by
   · rcases not_and_or.mp hAB with hA | hB <;> simp [μS.not_measurable, *]
 
 /-!
-## C. The measure of a vector
+## C. Born probabilities
 -/
 
 /-- `⟪x, μS A x⟫ = ‖μS A x‖²`. -/
@@ -159,7 +153,7 @@ lemma re_inner_apply (A : Set α) (x : H) : RCLike.re ⟪x, μS A x⟫_ℂ = ‖
     (μS.isStarProjection A).isSelfAdjoint.star_eq, ← mul_def,
     (μS.isStarProjection A).isIdempotentElem.eq]
 
-/-- The values `⟪x, μS A x⟫` form a signed measure. -/
+/-- The signed measure `A ↦ ⟪x, μS A x⟫`. -/
 def toSignedMeasure (x : H) : SignedMeasure α :=
   ComplexMeasure.re (μS.toVectorMeasure.mapRange
     ((innerSL ℂ x).comp (PointwiseConvergenceCLM.evalCLM _ H x)).toAddMonoidHom
@@ -169,7 +163,7 @@ lemma toSignedMeasure_apply (x : H) (A : Set α) : μS.toSignedMeasure x A = ‖
   rw [← re_inner_apply]
   rfl
 
-/-- The measure `A ↦ ‖μS A x‖²` of a vector `x`. -/
+/-- The Born probabilities `A ↦ ‖μS A x‖²` of a vector `x`. -/
 def distribution (x : H) : Measure α :=
   (μS.toSignedMeasure x).toMeasureOfZeroLE Set.univ MeasurableSet.univ
     ((VectorMeasure.le_restrict_univ_iff_le _ _).mpr fun A _ ↦ by simp [toSignedMeasure_apply])
@@ -183,11 +177,11 @@ lemma distribution_real_apply (x : H) {A : Set α} (hA : MeasurableSet A) :
   rw [distribution, SignedMeasure.toMeasureOfZeroLE_real_apply _ _ _ hA, univ_inter,
     toSignedMeasure_apply]
 
-/-- The measure of a vector `x` has total mass `‖x‖²`. -/
+/-- The Born probabilities of `x` add up to `‖x‖²`. -/
 lemma distribution_real_univ (x : H) : (μS.distribution x).real Set.univ = ‖x‖ ^ 2 := by
   simp [distribution_real_apply]
 
-/-- The measure of a unit vector is a probability measure. -/
+/-- The Born probabilities of a unit vector form a probability measure. -/
 lemma isProbabilityMeasure_distribution {x : H} (hx : ‖x‖ = 1) :
     IsProbabilityMeasure (μS.distribution x) := by
   refine ⟨?_⟩
@@ -200,8 +194,8 @@ lemma isProbabilityMeasure_distribution {x : H} (hx : ‖x‖ = 1) :
 
 variable {ι : Type*} [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
 
-/-- The spectral measure of a Hilbert basis `bᵢ` sends a set `A` to the orthogonal projection onto
-  the closed span of the basis vectors `bᵢ` with `i ∈ A`. -/
+/-- The spectral measure of a Hilbert basis projects onto the closed span of the `bᵢ` with
+  `i ∈ A`. -/
 def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
   measureOf' A := toUniformConvergenceCLM _ _ _
     (Submodule.span ℂ (b '' A)).topologicalClosure.starProjection
@@ -215,15 +209,12 @@ def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
   isStarProjection' A := by simp
   univ' := by simp [b.dense_span, Submodule.starProjection_top']
 
-lemma ofHilbertBasis_apply (b : HilbertBasis ι ℂ H) (A : Set ι) :
-    ofHilbertBasis b A = (Submodule.span ℂ (b '' A)).topologicalClosure.starProjection := rfl
-
-/-- The spectral measure of a Hilbert basis projects a vector onto its component along `bᵢ`. -/
+/-- A single index projects onto the basis vector `bᵢ`. -/
 lemma ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ofHilbertBasis b {i} x = ⟪b i, x⟫_ℂ • b i :=
   ((b.hasSum_starProjection {i} x).unique (hasSum_fintype _)).trans (by simp)
 
-/-- The measure of `x` gives each index `i` the weight `|⟪bᵢ, x⟫|²`. -/
+/-- The Born probability of `bᵢ` in the state `x` is `|⟪bᵢ, x⟫|²`. -/
 lemma distribution_ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ((ofHilbertBasis b).distribution x).real {i} = ‖⟪b i, x⟫_ℂ‖ ^ 2 := by
   simp [distribution_real_apply _ _ (.of_discrete), ofHilbertBasis_singleton, norm_smul,

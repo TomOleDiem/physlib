@@ -15,9 +15,8 @@ For a Hilbert basis `bᵢ` every vector `v` satisfies `∑ |⟪bᵢ, v⟫|² = �
 ## i. Overview
 
 This file proves Parseval's identity. Applied to vectors `xₙ` it shows that the double sum
-`∑ |⟪bᵢ, xₙ⟫|²` over `i` and `n` is finite if `∑ ‖xₙ‖²` is finite. Keeping only the terms of the
-expansion `v = ∑ ⟪bᵢ, v⟫ bᵢ` with index in a set gives the orthogonal projection onto the closed
-span of these basis vectors.
+`∑ |⟪bᵢ, xₙ⟫|²` over `i` and `n` is finite if `∑ ‖xₙ‖²` is finite. Keeping part of the expansion
+`v = ∑ ⟪bᵢ, v⟫ bᵢ` projects onto the closed span of the remaining basis vectors.
 
 ## ii. Key results
 
@@ -61,27 +60,26 @@ lemma summable_norm_sq_inner (b : HilbertBasis ι 𝕜 H)
 
 /-! ## B. Projections onto closed spans of basis vectors -/
 
-/-- The orthogonal projection onto the closed span of the basis vectors `bᵢ` with `i ∈ s` sends `v`
-to `∑_{i ∈ s} ⟪bᵢ, v⟫ bᵢ`. -/
+/-- A basis vector `bᵢ` with `i ∉ s` is orthogonal to the closed span of the `bⱼ` with `j ∈ s`. -/
+lemma mem_orthogonal_span_image (b : HilbertBasis ι 𝕜 H) {s : Set ι} {i : ι} (hi : i ∉ s) :
+    b i ∈ (Submodule.span 𝕜 (b '' s)).topologicalClosureᗮ := by
+  rw [Submodule.orthogonal_closure]
+  refine (Submodule.isOrtho_span.mpr ?_).ge (Submodule.subset_span (Set.mem_singleton (b i)))
+  rintro _ ⟨j, hj, rfl⟩ _ rfl
+  exact b.orthonormal.2 (ne_of_mem_of_not_mem hj hi)
+
+/-- Projecting onto the closed span of the `bᵢ` with `i ∈ s` keeps the terms of the expansion
+`v = ∑ ⟪bᵢ, v⟫ bᵢ` with `i ∈ s`. -/
 lemma hasSum_starProjection [CompleteSpace H] (b : HilbertBasis ι 𝕜 H) (s : Set ι) (v : H) :
     HasSum (fun i : s ↦ ⟪b i, v⟫_𝕜 • b i)
       ((Submodule.span 𝕜 (b '' s)).topologicalClosure.starProjection v) := by
-  have hv : HasSum (fun i ↦ ⟪b i, v⟫_𝕜 • b i) v := by
-    simpa [b.repr_apply_apply] using b.hasSum_repr v
-  obtain ⟨y, hy⟩ := hv.summable.subtype (· ∈ s)
-  obtain ⟨z, hz⟩ := hv.summable.subtype (· ∈ sᶜ)
-  have hyK : y ∈ (Submodule.span 𝕜 (b '' s)).topologicalClosure :=
-    hy.mem (Submodule.isClosed_topologicalClosure _) fun i ↦ Submodule.le_topologicalClosure _
-      (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_image_of_mem b i.2)))
-  have hzK : z ∈ (Submodule.span 𝕜 (b '' s)).topologicalClosureᗮ := by
-    rw [Submodule.orthogonal_closure]
-    refine hz.mem (Submodule.isClosed_orthogonal _) fun i : (sᶜ : Set ι) ↦ Submodule.smul_mem _ _
-      ((Submodule.isOrtho_span.mpr ?_).ge (Submodule.subset_span (Set.mem_singleton (b i))))
-    rintro _ ⟨j, hj, rfl⟩ _ rfl
-    exact b.orthonormal.2 (ne_of_mem_of_not_mem hj i.2)
-  have hP : (Submodule.span 𝕜 (b '' s)).topologicalClosure.starProjection v = y := by
-    rw [hv.unique (hy.add_compl hz), map_add, Submodule.starProjection_eq_self_iff.mpr hyK,
-      (Submodule.starProjection_apply_eq_zero_iff _).mpr hzK, add_zero]
-  exact hP ▸ hy
+  refine (hasSum_subtype_iff_indicator (f := fun i ↦ ⟪b i, v⟫_𝕜 • b i)).mpr ?_
+  convert (b.hasSum_repr v).mapL (Submodule.span 𝕜 (b '' s)).topologicalClosure.starProjection
+    using 1
+  ext i
+  by_cases hi : i ∈ s
+  · simp [hi, b.repr_apply_apply, Submodule.starProjection_eq_self_iff.mpr
+      (Submodule.le_topologicalClosure _ (Submodule.subset_span (Set.mem_image_of_mem b hi)))]
+  · simp [hi, (Submodule.starProjection_apply_eq_zero_iff _).mpr (b.mem_orthogonal_span_image hi)]
 
 end HilbertBasis
