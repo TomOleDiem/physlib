@@ -159,18 +159,22 @@ lemma hasSum_norm_sq {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n))
       (μS.isStarProjection B).isSelfAdjoint.star_eq, (μS.isStarProjection B).isIdempotentElem.eq]
   simpa [hB] using ((μS.hasSum_apply hA h x).mapL (innerSL ℂ x)).mapL RCLike.reCLM
 
-/-- The measure `μₓ A = ‖μS A x‖²` of a vector `x`. -/
+/-- The measure `A ↦ ‖μS A x‖²` of a vector `x`. -/
 def measure (x : H) : Measure α :=
   Measure.ofMeasurable (fun A _ ↦ ENNReal.ofReal (‖μS A x‖ ^ 2)) (by simp) fun A hA h ↦ by
     rw [(μS.hasSum_norm_sq hA h x).tsum_eq.symm,
       ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (μS.hasSum_norm_sq hA h x).summable]
 
+lemma measure_apply (x : H) {A : Set α} (hA : MeasurableSet A) :
+    μS.measure x A = ENNReal.ofReal (‖μS A x‖ ^ 2) :=
+  Measure.ofMeasurable_apply _ hA
+
 instance (x : H) : IsFiniteMeasure (μS.measure x) :=
-  ⟨by simp [measure, Measure.ofMeasurable_apply _ MeasurableSet.univ]⟩
+  ⟨by simp [μS.measure_apply x .univ]⟩
 
 lemma measure_real_apply (x : H) {A : Set α} (hA : MeasurableSet A) :
     (μS.measure x).real A = ‖μS A x‖ ^ 2 := by
-  simp [measureReal_def, measure, Measure.ofMeasurable_apply _ hA]
+  simp [measureReal_def, μS.measure_apply x hA]
 
 /-- The measure of `x` has total mass `‖x‖²`. -/
 lemma measure_real_univ (x : H) : (μS.measure x).real Set.univ = ‖x‖ ^ 2 := by
@@ -185,8 +189,8 @@ lemma isProbabilityMeasure_measure {x : H} (hx : ‖x‖ = 1) :
 ## D. The spectral measure of a Hilbert basis
 -/
 
-/-- The spectral measure of a Hilbert basis projects onto the closed span of the `bᵢ` with
-  `i ∈ A`. -/
+/-- The spectral measure of a Hilbert basis `bᵢ`. It sends a set `A` of indices to the projection
+  onto the closed span of the `bᵢ` with `i ∈ A`. -/
 def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
   measureOf' A := toUniformConvergenceCLM _ _ _
     (Submodule.span ℂ (b '' A)).topologicalClosure.starProjection
@@ -201,14 +205,14 @@ def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
   univ' := by simp [b.dense_span, Submodule.starProjection_top']
 
 /-- A single index projects onto the basis vector `bᵢ`. -/
-lemma ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
+lemma ofHilbertBasis_singleton_apply (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ofHilbertBasis b {i} x = ⟪b i, x⟫_ℂ • b i :=
   ((b.hasSum_starProjection {i} x).unique (hasSum_fintype _)).trans (by simp)
 
 /-- The measure of `x` gives `{i}` the mass `|⟪bᵢ, x⟫|²`. -/
 lemma measure_ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ((ofHilbertBasis b).measure x).real {i} = ‖⟪b i, x⟫_ℂ‖ ^ 2 := by
-  simp [measure_real_apply _ _ (.of_discrete), ofHilbertBasis_singleton, norm_smul,
+  simp [measure_real_apply _ _ (.of_discrete), ofHilbertBasis_singleton_apply, norm_smul,
     b.orthonormal.1 i]
 
 end SpectralMeasure
