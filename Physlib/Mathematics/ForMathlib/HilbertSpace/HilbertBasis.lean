@@ -10,14 +10,15 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 /-!
 # Projections onto spans of basis vectors
 
-For a Hilbert basis `bᵢ` and a set `A` of indices, the projection onto the closed span of the
-`bᵢ` with `i ∈ A` keeps the terms of the expansion `x = ∑ ⟪bᵢ, x⟫ bᵢ` with `i ∈ A`.
+The orthogonal projection onto the closed span of part of a Hilbert basis, written in the basis.
 
 ## i. Overview
 
-A basis vector outside `A` is orthogonal to the closed span of the basis vectors in `A`. So the
-projection onto this span keeps the basis vectors in `A` and sends the others to zero. Applied to
-the expansion of a vector it keeps exactly the terms with index in `A`.
+A vector `x` has the expansion `x = ∑ ⟪bᵢ, x⟫ bᵢ` in a Hilbert basis `bᵢ`. For a set `A` of
+indices the orthogonal projection onto the closed span of the `bᵢ` with `i ∈ A` keeps the terms
+with `i ∈ A` of this expansion. Mathlib has this formula for a finite orthonormal basis of the
+subspace. Here `A` may be infinite. The spectral measure of a Hilbert basis is built from these
+projections.
 
 ## ii. Key results
 
