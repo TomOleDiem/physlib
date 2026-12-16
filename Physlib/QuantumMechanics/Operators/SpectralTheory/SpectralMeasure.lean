@@ -6,10 +6,10 @@ Authors: Gregory J. Loges
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Measure.Complex
 public import Mathlib.MeasureTheory.VectorMeasure.Order
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
+public import Physlib.Mathematics.ForMathlib.HilbertSpace.HilbertBasis
 /-!
 
 # Spectral measures
@@ -81,6 +81,7 @@ namespace SpectralMeasure
 
 variable {α : Type*} [MeasurableSpace α]
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {ι : Type*} [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
 variable (μS : SpectralMeasure α H)
 
 attribute [coe] toVectorMeasure
@@ -148,11 +149,11 @@ lemma commute (A B : Set α) : Commute (μS A) (μS B) := by
 ## C. The measure of a vector
 -/
 
-/-- `⟪x, μS A x⟫ = ‖μS A x‖²`. -/
-lemma re_inner_apply (A : Set α) (x : H) : RCLike.re ⟪x, μS A x⟫_ℂ = ‖μS A x‖ ^ 2 := by
-  rw [apply_norm_sq_eq_inner_adjoint_right, ← star_eq_adjoint,
-    (μS.isStarProjection A).isSelfAdjoint.star_eq, ← mul_def,
-    (μS.isStarProjection A).isIdempotentElem.eq]
+lemma inner_apply_self (A : Set α) (x : H) : ⟪x, μS A x⟫_ℂ = ‖μS A x‖ ^ 2 := calc
+  ⟪x, μS A x⟫_ℂ = ⟪x, μS A (μS A x)⟫_ℂ := by
+    rw [← mul_apply_eq_comp, (μS.isStarProjection A).isIdempotentElem.eq]
+  _ = ⟪μS A x, μS A x⟫_ℂ := ((μS.isStarProjection A).isSelfAdjoint.isSymmetric _ _).symm
+  _ = ‖μS A x‖ ^ 2 := inner_self_eq_norm_sq_to_K _
 
 /-- The signed measure `A ↦ ⟪x, μS A x⟫`. -/
 def toSignedMeasure (x : H) : SignedMeasure α :=
@@ -161,8 +162,8 @@ def toSignedMeasure (x : H) : SignedMeasure α :=
     ((innerSL ℂ x).comp (PointwiseConvergenceCLM.evalCLM _ H x)).continuous)
 
 lemma toSignedMeasure_apply (x : H) (A : Set α) : μS.toSignedMeasure x A = ‖μS A x‖ ^ 2 := by
-  rw [← re_inner_apply]
-  rfl
+  rw [show μS.toSignedMeasure x A = RCLike.re ⟪x, μS A x⟫_ℂ from rfl, inner_apply_self]
+  norm_cast
 
 /-- The measure `μₓ A = ‖μS A x‖²` of a vector `x`. -/
 def measure (x : H) : Measure α :=
@@ -191,33 +192,6 @@ lemma isProbabilityMeasure_measure {x : H} (hx : ‖x‖ = 1) :
 ## D. The spectral measure of a Hilbert basis
 -/
 
-variable {ι : Type*}
-
-omit [CompleteSpace H] in
-/-- A basis vector `bᵢ` with `i ∉ A` is orthogonal to the closed span of the `bⱼ` with `j ∈ A`. -/
-lemma mem_orthogonal_span_image (b : HilbertBasis ι ℂ H) {A : Set ι} {i : ι} (hi : i ∉ A) :
-    b i ∈ (Submodule.span ℂ (b '' A)).topologicalClosureᗮ := by
-  rw [Submodule.orthogonal_closure]
-  refine (Submodule.isOrtho_span.mpr ?_).ge (Submodule.subset_span (mem_singleton (b i)))
-  rintro _ ⟨j, hj, rfl⟩ _ rfl
-  exact b.orthonormal.2 (ne_of_mem_of_not_mem hj hi)
-
-/-- Projecting onto the closed span of the `bᵢ` with `i ∈ A` keeps the terms of the expansion
-  `x = ∑ ⟪bᵢ, x⟫ bᵢ` with `i ∈ A`. -/
-lemma hasSum_starProjection (b : HilbertBasis ι ℂ H) (A : Set ι) (x : H) :
-    HasSum (fun i : A ↦ ⟪b i, x⟫_ℂ • b i)
-      ((Submodule.span ℂ (b '' A)).topologicalClosure.starProjection x) := by
-  refine (hasSum_subtype_iff_indicator (f := fun i ↦ ⟪b i, x⟫_ℂ • b i)).mpr ?_
-  convert (b.hasSum_repr x).mapL (Submodule.span ℂ (b '' A)).topologicalClosure.starProjection
-    using 1
-  ext i
-  by_cases hi : i ∈ A
-  · simp [hi, b.repr_apply_apply, Submodule.starProjection_eq_self_iff.mpr
-      (Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_image_of_mem b hi)))]
-  · simp [hi, (Submodule.starProjection_apply_eq_zero_iff _).mpr (mem_orthogonal_span_image b hi)]
-
-variable [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
-
 /-- The spectral measure of a Hilbert basis projects onto the closed span of the `bᵢ` with
   `i ∈ A`. -/
 def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
@@ -229,14 +203,14 @@ def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
     refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr fun x ↦ ?_
     simp only [sum_apply]
     exact ((Set.unionEqSigmaOfDisjoint h).symm.hasSum_iff.mpr
-      (hasSum_starProjection b (⋃ n, A n) x)).sigma fun n ↦ hasSum_starProjection b (A n) x
+      (b.hasSum_starProjection (⋃ n, A n) x)).sigma fun n ↦ b.hasSum_starProjection (A n) x
   isStarProjection' A := by simp
   univ' := by simp [b.dense_span, Submodule.starProjection_top']
 
 /-- A single index projects onto the basis vector `bᵢ`. -/
 lemma ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ofHilbertBasis b {i} x = ⟪b i, x⟫_ℂ • b i :=
-  ((hasSum_starProjection b {i} x).unique (hasSum_fintype _)).trans (by simp)
+  ((b.hasSum_starProjection {i} x).unique (hasSum_fintype _)).trans (by simp)
 
 /-- The measure of `x` gives `{i}` the mass `|⟪bᵢ, x⟫|²`. -/
 lemma measure_ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
