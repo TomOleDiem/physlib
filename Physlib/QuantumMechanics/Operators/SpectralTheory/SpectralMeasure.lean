@@ -6,23 +6,26 @@ Authors: Gregory J. Loges
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Measure.Complex
 public import Mathlib.MeasureTheory.VectorMeasure.Order
 public import Mathlib.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
-public import Physlib.Mathematics.ForMathlib.HilbertSpace.Parseval
 /-!
 
 # Spectral measures
 
 ## i. Overview
 
-A spectral measure `μS` on `α` assigns an orthogonal projection `μS A` on the Hilbert space `H` of
-a quantum system to every set `A ⊆ α`, and `μS univ = 1`. In a state `x` the Born probability of
-`A` is `‖μS A x‖²`. The spectral theorem writes every self-adjoint operator through a spectral
-measure on `ℝ`, which is why it is also called a resolution of the identity.
+A spectral measure `μS` on a measurable space `α` is a strongly σ-additive function
+`Set α → H →L[ℂ] H` such that each set is mapped to a star projection on `H`, the empty set and
+non-measurable sets are mapped to zero, and `univ` is mapped to the identity.
+This is implemented as a structure extending `VectorMeasure α (H →Lₚₜ[ℂ] H)` with additional
+fields constraining `μS A` to be a star projection for each set `A` and `μS univ = 1`.
 
-The number states of the harmonic oscillator are an example. They form a Hilbert basis, and
-`μS A` projects onto the span of the number states with `n ∈ A`.
+For each `x : H` there is an associated measure `μₓ` given by `μₓ A = ‖μS A x‖² = ⟪x, μS A x⟫ ≤ 1`.
+
+Every Hilbert basis gives a spectral measure on its index set, for example the number states of
+the harmonic oscillator.
 
 ## ii. Key results
 
@@ -64,10 +67,9 @@ instance (H : Type*) [SeminormedAddCommGroup H] [InnerProductSpace ℂ H] :
 ## A. Definition
 -/
 
-/-- A _spectral measure_ on a measurable space `α` is a function `Set α → H →L[ℂ] H` which is
-  σ-additive in the strong operator topology, such that each set is mapped to a star projection on
-  `H`, the empty set and non-measurable sets are mapped to zero, and `univ` is mapped to the
-  identity. -/
+/-- A _spectral measure_ on a measurable space `α` is a strongly σ-additive function
+  `Set α → H →L[ℂ] H` such that each set is mapped to a star projection on `H`, the empty set and
+  non-measurable sets are mapped to zero, and `univ` is mapped to the identity. -/
 structure SpectralMeasure
     (α : Type*) [MeasurableSpace α]
     (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -191,7 +193,32 @@ lemma isProbabilityMeasure_distribution {x : H} (hx : ‖x‖ = 1) :
 ## D. The spectral measure of a Hilbert basis
 -/
 
-variable {ι : Type*} [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
+variable {ι : Type*}
+
+omit [CompleteSpace H] in
+/-- A basis vector `bᵢ` with `i ∉ A` is orthogonal to the closed span of the `bⱼ` with `j ∈ A`. -/
+lemma mem_orthogonal_span_image (b : HilbertBasis ι ℂ H) {A : Set ι} {i : ι} (hi : i ∉ A) :
+    b i ∈ (Submodule.span ℂ (b '' A)).topologicalClosureᗮ := by
+  rw [Submodule.orthogonal_closure]
+  refine (Submodule.isOrtho_span.mpr ?_).ge (Submodule.subset_span (mem_singleton (b i)))
+  rintro _ ⟨j, hj, rfl⟩ _ rfl
+  exact b.orthonormal.2 (ne_of_mem_of_not_mem hj hi)
+
+/-- Projecting onto the closed span of the `bᵢ` with `i ∈ A` keeps the terms of the expansion
+  `x = ∑ ⟪bᵢ, x⟫ bᵢ` with `i ∈ A`. -/
+lemma hasSum_starProjection (b : HilbertBasis ι ℂ H) (A : Set ι) (x : H) :
+    HasSum (fun i : A ↦ ⟪b i, x⟫_ℂ • b i)
+      ((Submodule.span ℂ (b '' A)).topologicalClosure.starProjection x) := by
+  refine (hasSum_subtype_iff_indicator (f := fun i ↦ ⟪b i, x⟫_ℂ • b i)).mpr ?_
+  convert (b.hasSum_repr x).mapL (Submodule.span ℂ (b '' A)).topologicalClosure.starProjection
+    using 1
+  ext i
+  by_cases hi : i ∈ A
+  · simp [hi, b.repr_apply_apply, Submodule.starProjection_eq_self_iff.mpr
+      (Submodule.le_topologicalClosure _ (Submodule.subset_span (mem_image_of_mem b hi)))]
+  · simp [hi, (Submodule.starProjection_apply_eq_zero_iff _).mpr (mem_orthogonal_span_image b hi)]
+
+variable [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
 
 /-- The spectral measure of a Hilbert basis projects onto the closed span of the `bᵢ` with
   `i ∈ A`. -/
@@ -204,14 +231,14 @@ def ofHilbertBasis (b : HilbertBasis ι ℂ H) : SpectralMeasure ι H where
     refine PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.mpr fun x ↦ ?_
     simp only [sum_apply]
     exact ((Set.unionEqSigmaOfDisjoint h).symm.hasSum_iff.mpr
-      (b.hasSum_starProjection (⋃ n, A n) x)).sigma fun n ↦ b.hasSum_starProjection (A n) x
+      (hasSum_starProjection b (⋃ n, A n) x)).sigma fun n ↦ hasSum_starProjection b (A n) x
   isStarProjection' A := by simp
   univ' := by simp [b.dense_span, Submodule.starProjection_top']
 
 /-- A single index projects onto the basis vector `bᵢ`. -/
 lemma ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ofHilbertBasis b {i} x = ⟪b i, x⟫_ℂ • b i :=
-  ((b.hasSum_starProjection {i} x).unique (hasSum_fintype _)).trans (by simp)
+  ((hasSum_starProjection b {i} x).unique (hasSum_fintype _)).trans (by simp)
 
 /-- The Born probability of `bᵢ` in the state `x` is `|⟪bᵢ, x⟫|²`. -/
 lemma distribution_ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
