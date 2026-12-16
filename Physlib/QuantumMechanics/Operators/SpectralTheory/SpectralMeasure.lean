@@ -22,7 +22,8 @@ non-measurable sets are mapped to zero, and `univ` is mapped to the identity.
 This is implemented as a structure extending `VectorMeasure α (H →Lₚₜ[ℂ] H)` with additional
 fields constraining `μS A` to be a star projection for each set `A` and `μS univ = 1`.
 
-For each `x : H` there is an associated measure `μₓ` given by `μₓ A = ‖μS A x‖² = ⟪x, μS A x⟫ ≤ ‖x‖²`.
+For each `x : H` there is an associated measure `μₓ` given by
+`μₓ A = ‖μS A x‖² = ⟪x, μS A x⟫ ≤ ‖x‖²`.
 
 Every Hilbert basis gives a spectral measure on its index set, for example the number states of
 the harmonic oscillator.
