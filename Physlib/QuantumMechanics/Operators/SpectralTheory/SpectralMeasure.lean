@@ -32,14 +32,14 @@ the harmonic oscillator.
 - `SpectralMeasure` : A star projection-valued measure.
 - `comp_eq_of_inter` : For a spectral measure `μS` and measurable sets `A` and `B`,
     the composition `μS A ∘ μS B = μS (A ∩ B)`.
-- `distribution` : The Born probabilities of a vector `x`.
+- `measure` : The measure `μₓ` of a vector `x`.
 - `ofHilbertBasis` : The spectral measure of a Hilbert basis.
 
 ## iii. Table of contents
 
 - A. Definition
 - B. Composition
-- C. Born probabilities
+- C. The measure of a vector
 - D. The spectral measure of a Hilbert basis
 
 ## iv. References
@@ -145,7 +145,7 @@ lemma commute (A B : Set α) : Commute (μS A) (μS B) := by
   · rcases not_and_or.mp hAB with hA | hB <;> simp [μS.not_measurable, *]
 
 /-!
-## C. Born probabilities
+## C. The measure of a vector
 -/
 
 /-- `⟪x, μS A x⟫ = ‖μS A x‖²`. -/
@@ -164,30 +164,28 @@ lemma toSignedMeasure_apply (x : H) (A : Set α) : μS.toSignedMeasure x A = ‖
   rw [← re_inner_apply]
   rfl
 
-/-- The Born probabilities `A ↦ ‖μS A x‖²` of a vector `x`. -/
-def distribution (x : H) : Measure α :=
+/-- The measure `μₓ A = ‖μS A x‖²` of a vector `x`. -/
+def measure (x : H) : Measure α :=
   (μS.toSignedMeasure x).toMeasureOfZeroLE Set.univ MeasurableSet.univ
     ((VectorMeasure.le_restrict_univ_iff_le _ _).mpr fun A _ ↦ by simp [toSignedMeasure_apply])
 
-instance (x : H) : IsFiniteMeasure (μS.distribution x) := by
-  unfold distribution
+instance (x : H) : IsFiniteMeasure (μS.measure x) := by
+  unfold measure
   infer_instance
 
-lemma distribution_real_apply (x : H) {A : Set α} (hA : MeasurableSet A) :
-    (μS.distribution x).real A = ‖μS A x‖ ^ 2 := by
-  rw [distribution, SignedMeasure.toMeasureOfZeroLE_real_apply _ _ _ hA, univ_inter,
+lemma measure_real_apply (x : H) {A : Set α} (hA : MeasurableSet A) :
+    (μS.measure x).real A = ‖μS A x‖ ^ 2 := by
+  rw [measure, SignedMeasure.toMeasureOfZeroLE_real_apply _ _ _ hA, univ_inter,
     toSignedMeasure_apply]
 
-/-- The Born probabilities of `x` add up to `‖x‖²`. -/
-lemma distribution_real_univ (x : H) : (μS.distribution x).real Set.univ = ‖x‖ ^ 2 := by
-  simp [distribution_real_apply]
+/-- The measure of `x` has total mass `‖x‖²`. -/
+lemma measure_real_univ (x : H) : (μS.measure x).real Set.univ = ‖x‖ ^ 2 := by
+  simp [measure_real_apply]
 
-/-- The Born probabilities of a unit vector form a probability measure. -/
-lemma isProbabilityMeasure_distribution {x : H} (hx : ‖x‖ = 1) :
-    IsProbabilityMeasure (μS.distribution x) := by
-  refine ⟨?_⟩
-  rw [← ENNReal.ofReal_toReal (measure_ne_top _ _), ← measureReal_def, distribution_real_univ, hx]
-  simp
+/-- The measure of a unit vector is a probability measure. -/
+lemma isProbabilityMeasure_measure {x : H} (hx : ‖x‖ = 1) :
+    IsProbabilityMeasure (μS.measure x) := by
+  simp [isProbabilityMeasure_iff_real, measure_real_univ, hx]
 
 /-!
 ## D. The spectral measure of a Hilbert basis
@@ -240,10 +238,10 @@ lemma ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
     ofHilbertBasis b {i} x = ⟪b i, x⟫_ℂ • b i :=
   ((hasSum_starProjection b {i} x).unique (hasSum_fintype _)).trans (by simp)
 
-/-- The Born probability of `bᵢ` in the state `x` is `|⟪bᵢ, x⟫|²`. -/
-lemma distribution_ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
-    ((ofHilbertBasis b).distribution x).real {i} = ‖⟪b i, x⟫_ℂ‖ ^ 2 := by
-  simp [distribution_real_apply _ _ (.of_discrete), ofHilbertBasis_singleton, norm_smul,
+/-- The measure of `x` gives `{i}` the mass `|⟪bᵢ, x⟫|²`. -/
+lemma measure_ofHilbertBasis_singleton (b : HilbertBasis ι ℂ H) (i : ι) (x : H) :
+    ((ofHilbertBasis b).measure x).real {i} = ‖⟪b i, x⟫_ℂ‖ ^ 2 := by
+  simp [measure_real_apply _ _ (.of_discrete), ofHilbertBasis_singleton, norm_smul,
     b.orthonormal.1 i]
 
 end SpectralMeasure
