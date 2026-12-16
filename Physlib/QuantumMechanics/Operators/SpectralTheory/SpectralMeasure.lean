@@ -150,18 +150,14 @@ lemma commute (A B : Set α) : Commute (μS A) (μS B) := by
 ## C. The measure of a vector
 -/
 
-lemma inner_apply_self (A : Set α) (x : H) : ⟪x, μS A x⟫_ℂ = ‖μS A x‖ ^ 2 := calc
-  ⟪x, μS A x⟫_ℂ = ⟪x, μS A (μS A x)⟫_ℂ := by
-    rw [← mul_apply_eq_comp, (μS.isStarProjection A).isIdempotentElem.eq]
-  _ = ⟪μS A x, μS A x⟫_ℂ := ((μS.isStarProjection A).isSelfAdjoint.isSymmetric _ _).symm
-  _ = ‖μS A x‖ ^ 2 := inner_self_eq_norm_sq_to_K _
-
 /-- The squared norms `‖μS A x‖²` add up over disjoint sets. -/
 lemma hasSum_norm_sq {A : ℕ → Set α} (hA : ∀ n, MeasurableSet (A n))
     (h : Pairwise (Disjoint on A)) (x : H) :
     HasSum (fun n ↦ ‖μS (A n) x‖ ^ 2) (‖μS (⋃ n, A n) x‖ ^ 2) := by
-  simpa [inner_apply_self, ← Complex.ofReal_pow] using
-    ((μS.hasSum_apply hA h x).mapL (innerSL ℂ x)).mapL RCLike.reCLM
+  have hB (B : Set α) : ‖μS B x‖ ^ 2 = RCLike.re ⟪x, μS B x⟫_ℂ := by
+    rw [apply_norm_sq_eq_inner_adjoint_right, ← star_eq_adjoint, ← mul_def,
+      (μS.isStarProjection B).isSelfAdjoint.star_eq, (μS.isStarProjection B).isIdempotentElem.eq]
+  simpa [hB] using ((μS.hasSum_apply hA h x).mapL (innerSL ℂ x)).mapL RCLike.reCLM
 
 /-- The measure `μₓ A = ‖μS A x‖²` of a vector `x`. -/
 def measure (x : H) : Measure α :=
