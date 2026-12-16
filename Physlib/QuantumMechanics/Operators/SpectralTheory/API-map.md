@@ -56,16 +56,10 @@ representation. [12]
 
 A spectral measure is a vector measure valued in the bounded operators whose values are star
 projections and which sends the whole outcome space to the identity. Its projections add over
-countably many disjoint sets at every vector, in the strong operator topology. [13] Additivity in
-the operator norm would be too strong. A nonzero projection has norm one, so a norm-convergent sum
-of projections has only finitely many nonzero terms. The energy levels of the harmonic oscillator
-already have infinitely many nonzero projections, and so does every infinite Hilbert basis. Their
-spectral measures sum only at every vector, which is the condition the spectral theorem provides.
-
-The projections of two measurable sets compose to the projection of their intersection, disjoint
-sets give orthogonal projections, and all of them commute. The squared norms `‖μS A x‖²` are the
-Born probabilities of a vector `x`, and a Hilbert basis gives a spectral measure on its index
-set. [14]
+countably many disjoint sets at every vector. [13] The projections of two measurable sets compose
+to the projection of their intersection, disjoint sets give orthogonal projections, and all of
+them commute. The squared norms `‖μS A x‖²` are the Born probabilities of a vector `x`, and a
+Hilbert basis gives a spectral measure on its index set. [14]
 
 Every self-adjoint operator is the integral of the identity against a spectral measure supported on
 its spectrum; equivalently, it is unitarily equivalent to multiplication by a real function on an L²

@@ -16,11 +16,10 @@ public import Physlib.Mathematics.ForMathlib.HilbertSpace.Parseval
 
 ## i. Overview
 
-A spectral measure `μS` assigns to every set `A` of values an orthogonal projection `μS A` on the
-Hilbert space `H` of a quantum system. The set of all values gives the identity, and `‖μS A x‖²`
-is the Born probability of `A` in the state `x`. The spectral theorem writes every self-adjoint
-operator through a spectral measure on `ℝ`, which is why it is also called a resolution of the
-identity.
+A spectral measure `μS` on `α` assigns an orthogonal projection `μS A` on the Hilbert space `H` of
+a quantum system to every set `A ⊆ α`, and `μS univ = 1`. In a state `x` the Born probability of
+`A` is `‖μS A x‖²`. The spectral theorem writes every self-adjoint operator through a spectral
+measure on `ℝ`, which is why it is also called a resolution of the identity.
 
 The number states of the harmonic oscillator are an example. They form a Hilbert basis, and
 `μS A` projects onto the span of the number states with `n ∈ A`.
