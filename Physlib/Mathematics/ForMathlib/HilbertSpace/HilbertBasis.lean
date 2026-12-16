@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 /-!
 # Projections onto spans of basis vectors
 
-The orthogonal projection onto the closed span of part of a Hilbert basis, written in the basis.
+The orthogonal projection onto the closed span of part of a Hilbert basis in terms of the basis.
 
 ## i. Overview
 
