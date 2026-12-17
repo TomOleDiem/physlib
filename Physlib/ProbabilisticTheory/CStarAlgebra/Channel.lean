@@ -6,6 +6,7 @@ Authors: Tom Ole Diem
 module
 
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Basic
+public import Physlib.ProbabilisticTheory.Channel.Convex
 
 /-!
 # Channels of C⋆-algebras
@@ -27,6 +28,7 @@ complex-linear map to observables recovers a channel.
 - `Channel.ofComplex` : a unital positive map restricted to a channel.
 - `Channel.complexEquiv` : channels are the same as unital positive maps between all operators.
 - `Channel.extend_comp` : extension respects composition.
+- `Channel.extend_mix_apply` : extension respects mixtures.
 
 ## iii. Table of contents
 
@@ -173,5 +175,16 @@ lemma extend_id : (Channel.id (ofCStarAlgebra 𝒜)).extend = PositiveLinearMap.
   have h : ofComplex (PositiveLinearMap.id ℂ 𝒜) hone = Channel.id (ofCStarAlgebra 𝒜) :=
     by ext; rfl
   rw [← h, extend_ofComplex]
+
+/-- The extension of a mixture is the mixture of the extensions. -/
+@[simp]
+lemma extend_mix_apply (Φ Ψ : Channel (ofCStarAlgebra 𝒜) (ofCStarAlgebra ℬ)) (t : unitInterval)
+    (a : 𝒜) : (mix Φ Ψ t).extend a = (t : ℝ) • Φ.extend a + (1 - (t : ℝ)) • Ψ.extend a := by
+  refine DFunLike.congr_fun (complexExtension_unique _
+    ((t : ℝ) • Φ.extend.toLinearMap + (1 - (t : ℝ)) • Ψ.extend.toLinearMap) ?_).symm a
+  intro A
+  simp only [LinearMap.add_apply, LinearMap.smul_apply, PositiveLinearMap.coe_toLinearMap,
+    extend_apply]
+  rfl
 
 end Channel

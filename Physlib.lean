@@ -351,6 +351,7 @@ public import Physlib.ProbabilisticTheory.CStarAlgebra.Centered
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Channel
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Commutator
 public import Physlib.ProbabilisticTheory.CStarAlgebra.CompletelyPositive
+public import Physlib.ProbabilisticTheory.CStarAlgebra.Dephasing
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Effect
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Moment
 public import Physlib.ProbabilisticTheory.CStarAlgebra.Reversible
@@ -363,6 +364,7 @@ public import Physlib.ProbabilisticTheory.Channel.Convex
 public import Physlib.ProbabilisticTheory.Channel.Covariant
 public import Physlib.ProbabilisticTheory.Channel.Effect
 public import Physlib.ProbabilisticTheory.Channel.Norm
+public import Physlib.ProbabilisticTheory.Channel.Relaxation
 public import Physlib.ProbabilisticTheory.Channel.Reversible
 public import Physlib.ProbabilisticTheory.Classical.ApproxObservables
 public import Physlib.ProbabilisticTheory.Classical.Basic
@@ -494,6 +496,7 @@ public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.Examples
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 public import Physlib.QuantumMechanics.HilbertSpaces.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.DensityOperator
+public import Physlib.QuantumMechanics.HilbertSpaces.Dephasing
 public import Physlib.QuantumMechanics.HilbertSpaces.Effect
 public import Physlib.QuantumMechanics.HilbertSpaces.FiniteTarget.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.FiniteTarget.Operators
@@ -503,6 +506,7 @@ public import Physlib.QuantumMechanics.HilbertSpaces.OneDimension.PlaneWaves
 public import Physlib.QuantumMechanics.HilbertSpaces.OneDimension.PositionStates
 public import Physlib.QuantumMechanics.HilbertSpaces.OneDimension.SchwartzSubmodule
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Basic
+public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Dephasing
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.Hadamard
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.Pauli
 public import Physlib.QuantumMechanics.HilbertSpaces.Qubit.Gates.Phase

@@ -121,6 +121,10 @@ instance : Monoid (Channel P P) where
   one_mul _ := rfl
   mul_one _ := rfl
 
+@[simp] lemma one_apply (x : P.Observables) : (1 : Channel P P) x = x := rfl
+
+@[simp] lemma mul_apply (g f : Channel P P) (x : P.Observables) : (g * f) x = g (f x) := rfl
+
 /-- Bundle a linear map after proving only positivity and preservation of `1`. -/
 def ofLinearMap (f : P.Observables →ₗ[ℝ] Q.Observables) (hpos : ∀ x, 0 ≤ x → 0 ≤ f x)
     (hone : f 1 = 1) : Channel P Q where

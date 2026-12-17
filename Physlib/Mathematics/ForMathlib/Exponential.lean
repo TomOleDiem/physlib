@@ -26,10 +26,12 @@ derivatives at `0` of `t ↦ L (exp (t x))`.
 - `iteratedDeriv_exp_smul_const` : the `n`-th derivative of `t ↦ exp (t x)` is `exp (t x) xⁿ`.
 - `ContinuousLinearMap.iteratedDeriv_comp_exp_smul_const_zero` : the derivatives at `0` of
   `t ↦ L (exp (t x))` are the moments `L (xⁿ)`.
+- `IsIdempotentElem.exp_smul` : `exp (t e) = 1 + (exp t - 1) e` for an idempotent `e`.
 
 ## iii. Table of contents
 
 - A. Iterated derivatives of the exponential
+- B. The exponential of an idempotent
 
 ## iv. References
 
@@ -73,3 +75,16 @@ lemma iteratedDeriv_comp_exp_smul_const_zero (L : 𝔸 →L[𝕂] F) (x : 𝔸) 
   rw [L.iteratedDeriv_comp_exp_smul_const, zero_smul, NormedSpace.exp_zero, one_mul]
 
 end ContinuousLinearMap
+
+/-! ## B. The exponential of an idempotent -/
+
+/-- The exponential of a multiple of an idempotent `e` is `exp (t e) = 1 + (exp t - 1) e`. -/
+lemma IsIdempotentElem.exp_smul {𝔹 : Type*} [NormedRing 𝔹] [NormedAlgebra ℝ 𝔹] {e : 𝔹}
+    (he : IsIdempotentElem e) (t : ℝ) :
+    NormedSpace.exp (t • e) = 1 + (Real.exp t - 1) • e := by
+  have h : HasSum (fun n : ℕ ↦ ((n + 1).factorial⁻¹ : ℝ) • (t • e) ^ (n + 1))
+      ((Real.exp t - 1) • e) := by
+    simpa [Real.exp_eq_exp_ℝ, smul_pow, he.pow_succ_eq, smul_smul, div_eq_inv_mul] using
+      ((hasSum_nat_add_iff' 1).mpr (NormedSpace.expSeries_div_hasSum_exp t)).smul_const e
+  rw [NormedSpace.exp_eq_tsum ℝ]
+  simpa using (HasSum.zero_add (f := fun n : ℕ ↦ (n.factorial⁻¹ : ℝ) • (t • e) ^ n) h).tsum_eq
