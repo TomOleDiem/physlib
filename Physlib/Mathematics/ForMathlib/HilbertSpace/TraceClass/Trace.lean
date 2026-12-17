@@ -107,6 +107,12 @@ lemma trace_mulRight (A : H →L[ℂ] H) (T : TraceClass H) :
   rw [trace_eq_tsum (T := mulRight A T) (h.mul_right A), trace_eq_tsum (T := A • T) (h.mul_left A)]
   simp [adjoint_inner_left]
 
+/-- The trace is cyclic, `tr (A T B) = tr (B A T)`. -/
+lemma trace_smul_mulRight (A B : H →L[ℂ] H) (T : TraceClass H) :
+    trace (A • mulRight B T) = trace ((B * A) • T) := by
+  rw [← trace_mulRight, ← trace_mulRight]
+  congr 1
+
 /-- The trace of a positive operator is nonnegative. -/
 lemma trace_nonneg {T : TraceClass H} (hT : 0 ≤ toOperator T) : 0 ≤ trace T := by
   obtain ⟨w, b, _⟩ := exists_hilbertBasis ℂ H
