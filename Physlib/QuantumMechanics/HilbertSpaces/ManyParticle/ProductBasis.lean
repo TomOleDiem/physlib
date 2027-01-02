@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Analysis.InnerProductSpace.l2Space
+public import Physlib.Mathematics.ForMathlib.PiInduction
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Basic
 
 /-!
 # Product basis of many particles
+
+The products of one-particle basis vectors form a basis.
 
 ## i. Overview
 
@@ -62,27 +65,17 @@ lemma continuous_product_update [DecidableEq ι] (x : Π i, E i) (i : ι) :
 lemma eq_zero_of_inner_product_basis (b : Π i, HilbertBasis (κ i) ℂ (E i)) {v : ⨂ₕ i, E i}
     (h : ∀ p : Π i, κ i, ⟪v, product fun i ↦ b i (p i)⟫_ℂ = 0) : v = 0 := by
   classical
-  suffices h : ∀ (s : Finset ι) (x : Π i, E i), (∀ i ∉ s, x i ∈ Set.range (b i)) →
-      ⟪v, product x⟫_ℂ = 0 from
-    innerSL_inj.mp (ext_product fun x ↦ by simpa using h Finset.univ x (by simp))
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    intro x hx
-    choose p hp using fun i ↦ hx i (Finset.notMem_empty i)
+  refine innerSL_inj.mp (ext_product fun x ↦ ?_)
+  rw [map_zero]
+  refine Function.forall_of_forall_mem_of_update (P := fun x ↦ ⟪v, product x⟫_ℂ = 0)
+    (fun i ↦ Set.range (b i)) (fun x hx ↦ ?_) (fun x i hx ↦ ?_) x
+  · choose p hp using hx
     simpa [hp] using h p
-  | insert i s _ ih =>
-    intro x hx
-    let T : E i →L[ℂ] ℂ := innerSL ℂ v ∘L ⟨product.toLinearMap x i, continuous_product_update x i⟩
-    have h0 : T = 0 := ContinuousLinearMap.ext_on
-      (Submodule.dense_iff_topologicalClosure_eq_top.mpr (b i).dense_span) <| by
-        rintro _ ⟨k, rfl⟩
-        refine ih _ fun j hj ↦ ?_
-        obtain rfl | hji := eq_or_ne j i
-        · simp
-        · simpa [hji] using hx j (by simp [hji, hj])
-    have hx0 : ⟪v, product (Function.update x i (x i))⟫_ℂ = 0 := congr($h0 (x i))
-    rwa [Function.update_eq_self] at hx0
+  · have h0 : innerSL ℂ v ∘L ⟨product.toLinearMap x i, continuous_product_update x i⟩ = 0 :=
+      ContinuousLinearMap.ext_on
+        (Submodule.dense_iff_topologicalClosure_eq_top.mpr (b i).dense_span) hx
+    rw [← Function.update_eq_self i x]
+    exact congr($h0 (x i))
 
 /-! ## B. The product basis -/
 

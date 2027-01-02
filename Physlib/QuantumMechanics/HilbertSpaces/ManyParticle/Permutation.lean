@@ -11,6 +11,8 @@ public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Basic
 /-!
 # Exchange of particles
 
+The permutations of `N` particles of the same kind act by unitary operators.
+
 ## i. Overview
 
 Particles of the same kind have the same one-particle Hilbert space `H`. A permutation of the

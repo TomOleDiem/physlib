@@ -5,10 +5,12 @@ Authors: Tom Ole Diem
 -/
 module
 
-public import Physlib.QuantumMechanics.HilbertSpaces.UnitaryAction
+public import Physlib.QuantumMechanics.HilbertSpaces.Reversible
 
 /-!
 # Restriction of a quantum system to a subspace
+
+The channel `A ↦ P A P` from a system to a closed subspace of its Hilbert space.
 
 ## i. Overview
 
@@ -19,8 +21,8 @@ channel from the larger system to the system with Hilbert space `S`.
 ## ii. Key results
 
 - `QuantumMechanics.compress` : the channel `A ↦ P A P` to a subspace.
-- `QuantumMechanics.compress_unitaryReversible` : a unitary that acts on `S` by a phase does not
-  change the restriction.
+- `QuantumMechanics.compress_unitaryReversible_symm` : a unitary that acts on `S` by a phase does
+  not change the restriction.
 
 ## iii. Table of contents
 
@@ -65,21 +67,18 @@ lemma inner_compress_apply (A : (quantum K).Observables) (v w : S) :
 
 /-! ## B. Unitary operators that act by a phase -/
 
-/-- A unitary that multiplies the vectors of `S` by a phase does not change the restriction of the
-observables to `S`. -/
-lemma compress_unitaryReversible {U : K ≃ₗᵢ[ℂ] K} {c : ℂ} (hc : ‖c‖ = 1)
+/-- A unitary `U` that multiplies the vectors of `S` by a phase does not change the restriction to
+`S`. The observables `U⋆ A U` and `A` have the same restriction. -/
+lemma compress_unitaryReversible_symm {U : K ≃ₗᵢ[ℂ] K} {c : ℂ} (hc : ‖c‖ = 1)
     (hU : ∀ v ∈ S, U v = c • v) (A : (quantum K).Observables) :
-    compress S (unitaryReversible K U A) = compress S A := by
-  have hU' : ∀ v ∈ S, U.symm v = (starRingEnd ℂ c) • v := by
-    intro v hv
-    rw [U.symm_apply_eq, map_smul, hU v hv, smul_smul, Complex.conj_mul', hc]
-    simp
+    compress S ((unitaryReversible K U).symm A) = compress S A := by
   ext v
   refine congrArg _ (ext_inner_left ℂ fun w ↦ ?_)
   refine (inner_compress_apply _ _ _).trans (Eq.trans ?_ (inner_compress_apply _ _ _).symm)
-  rw [coe_unitaryReversible_apply, LinearIsometryEquiv.conjStarAlgEquiv_apply_apply,
-    ← U.symm.inner_map_map, U.symm_apply_apply, hU' _ w.2, hU' _ v.2, map_smul, inner_smul_left,
-    inner_smul_right, ← mul_assoc, Complex.conj_mul', RCLike.norm_conj, hc]
+  rw [unitaryReversible_symm, coe_unitaryReversible_apply,
+    LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, ← U.inner_map_map, U.apply_symm_apply,
+    U.symm_symm, hU _ w.2, hU _ v.2, map_smul, inner_smul_left, inner_smul_right, ← mul_assoc,
+    Complex.conj_mul', hc]
   simp
 
 end QuantumMechanics

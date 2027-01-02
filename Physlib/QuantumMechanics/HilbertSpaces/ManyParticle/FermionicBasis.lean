@@ -12,6 +12,8 @@ public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.ProductBasis
 /-!
 # Occupation number basis of fermions
 
+The basis states of `N` fermions are the sets of `N` occupied one-particle states.
+
 ## i. Overview
 
 No two identical fermions are in the same one-particle state. A basis state of `N` fermions is
@@ -60,15 +62,23 @@ lemma range_numbering (s : {s : Finset κ // s.card = Fintype.card ι}) :
 /-- Every assignment of different states to the particles is a rearrangement of a numbering. -/
 lemma exists_eq_numbering_comp {p : ι → κ} (hp : Function.Injective p) :
     ∃ s, ∃ σ : Perm ι, p = numbering s ∘ σ := by
-  classical
-  let s : {s : Finset κ // s.card = Fintype.card ι} :=
-    ⟨Finset.univ.image p, Finset.card_image_of_injective _ hp⟩
-  have h (i : ι) : ∃ j, numbering s j = p i := by
-    rw [← Set.mem_range, range_numbering]
-    simp [s]
-  choose σ hσ using h
-  have hinj : Function.Injective σ := fun i j hij ↦ hp (by rw [← hσ, ← hσ, hij])
-  exact ⟨s, .ofBijective σ (Finite.injective_iff_bijective.mp hinj), funext fun i ↦ (hσ i).symm⟩
+  let s : {s : Finset κ // s.card = Fintype.card ι} := ⟨Finset.univ.map ⟨p, hp⟩, by simp⟩
+  have h : Set.range p = Set.range (numbering s) := by simp [range_numbering, s]
+  exact ⟨s, (ofInjective p hp).trans <|
+    (Set.equivOfEq h).trans (ofInjective _ (numbering_injective s)).symm,
+    funext fun i ↦ (apply_ofInjective_symm (numbering_injective s)
+      (Set.equivOfEq h (ofInjective p hp i))).symm⟩
+
+/-- Different numberings are never rearrangements of each other. -/
+lemma numbering_eq_comp_iff {s t : {s : Finset κ // s.card = Fintype.card ι}} {σ : Perm ι} :
+    numbering s = numbering t ∘ σ ↔ s = t ∧ σ = 1 := by
+  constructor
+  · intro h
+    obtain rfl : s = t := Subtype.ext <| Finset.coe_injective <| by
+      rw [← range_numbering, ← range_numbering, h, σ.surjective.range_comp]
+    exact ⟨rfl, Equiv.ext fun i ↦ (numbering_injective s (congrFun h i)).symm⟩
+  · rintro ⟨rfl, rfl⟩
+    rfl
 
 /-! ## B. Occupation number states -/
 
@@ -98,6 +108,8 @@ lemma inner_product_comp_of_mem_fermionicSubspace {v : ⨂ₕ _ : ι, H}
   rw [← Function.comp_assoc, inner_product_permutation, hv σ, Units.smul_def,
     ← Int.cast_smul_eq_zsmul ℂ, inner_smul_right]
 
+/-- The coefficient of a fermionic vector in an occupation number state is the coefficient of one
+numbering times the square root of the number of permutations. -/
 lemma inner_fermionicState {v : ⨂ₕ _ : ι, H} (hv : v ∈ fermionicSubspace ι H)
     (s : {s : Finset κ // s.card = Fintype.card ι}) :
     ⟪fermionicState b s, v⟫_ℂ =
@@ -107,37 +119,30 @@ lemma inner_fermionicState {v : ⨂ₕ _ : ι, H} (hv : v ∈ fermionicSubspace 
     rw [Units.smul_def, ← Int.cast_smul_eq_zsmul ℂ, inner_smul_left,
       inner_product_comp_of_mem_fermionicSubspace b hv]
     obtain h | h := Int.units_eq_one_or (Perm.sign σ) <;> simp [h]
-  have h0 : (√(Fintype.card (Perm ι)) : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)).ne'
-  have h1 : (√(Fintype.card (Perm ι)) : ℂ) * √(Fintype.card (Perm ι)) = Fintype.card (Perm ι) := by
-    exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg _)
   rw [fermionicState, inner_smul_left, sum_inner, Finset.sum_congr rfl fun σ _ ↦ h σ,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← h1, map_inv₀, Complex.conj_ofReal,
-    mul_assoc, inv_mul_cancel_left₀ h0]
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc, map_inv₀, Complex.conj_ofReal,
+    inv_mul_eq_div]
+  exact congrArg (· * _) (by exact_mod_cast Real.div_sqrt)
+
+lemma inner_product_numbering_fermionicState [DecidableEq κ]
+    (s t : {s : Finset κ // s.card = Fintype.card ι}) :
+    ⟪product (b ∘ numbering s), fermionicState b t⟫_ℂ =
+      if s = t then ((√(Fintype.card (Perm ι)))⁻¹ : ℂ) else 0 := by
+  have h (p q : ι → κ) : ⟪product (b ∘ p), product (b ∘ q)⟫_ℂ = if p = q then 1 else 0 :=
+    orthonormal_iff_ite.mp (orthonormal_product fun _ : ι ↦ b.orthonormal) p q
+  simp [fermionicState, inner_smul_right, inner_sum, Units.smul_def,
+    ← Int.cast_smul_eq_zsmul ℂ, h, numbering_eq_comp_iff, ite_and]
+
+variable (ι) in
+lemma sqrt_card_perm_ne_zero : (√(Fintype.card (Perm ι)) : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)).ne'
 
 lemma orthonormal_fermionicState :
     Orthonormal ℂ (fermionicState b : {s : Finset κ // s.card = Fintype.card ι} → ⨂ₕ _ : ι, H) := by
   classical
   refine orthonormal_iff_ite.mpr fun s t ↦ ?_
-  have h (p q : ι → κ) : ⟪product (b ∘ p), product (b ∘ q)⟫_ℂ = if p = q then 1 else 0 :=
-    orthonormal_iff_ite.mp (orthonormal_product fun _ : ι ↦ b.orthonormal) p q
-  rw [inner_fermionicState b (fermionicState_mem b t), fermionicState, inner_smul_right, inner_sum]
-  simp only [Units.smul_def, ← Int.cast_smul_eq_zsmul ℂ, inner_smul_right, h]
-  split_ifs with hst
-  · subst hst
-    have h1 (σ : Perm ι) : numbering s = numbering s ∘ σ ↔ σ = 1 := by
-      refine ⟨fun h ↦ Equiv.ext fun i ↦ (numbering_injective s (congrFun h i)).symm, ?_⟩
-      rintro rfl
-      rfl
-    simp only [h1, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-      Perm.sign_one, Units.val_one, Int.cast_one]
-    rw [mul_inv_cancel₀]
-    exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)).ne'
-  · have h1 (σ : Perm ι) : numbering s ≠ numbering t ∘ σ := by
-      intro h
-      refine hst (Subtype.ext (Finset.coe_injective ?_))
-      rw [← range_numbering, ← range_numbering, h, σ.surjective.range_comp]
-    simp [h1]
+  rw [inner_fermionicState b (fermionicState_mem b t), inner_product_numbering_fermionicState,
+    mul_ite, mul_zero, mul_inv_cancel₀ (sqrt_card_perm_ne_zero ι)]
 
 /-- No two fermions are in the same state. The coefficient of such a product vanishes. -/
 lemma inner_product_eq_zero_of_not_injective {v : ⨂ₕ _ : ι, H} (hv : v ∈ fermionicSubspace ι H)
@@ -151,6 +156,18 @@ lemma inner_product_eq_zero_of_not_injective {v : ⨂ₕ _ : ι, H} (hv : v ∈ 
   rw [hs, Perm.sign_swap hne] at h
   simpa [self_eq_neg] using h
 
+/-- A fermionic vector orthogonal to all occupation number states is zero. -/
+lemma eq_zero_of_inner_fermionicState {v : ⨂ₕ _ : ι, H} (hv : v ∈ fermionicSubspace ι H)
+    (h : ∀ s, ⟪fermionicState b s, v⟫_ℂ = 0) : v = 0 := by
+  refine eq_zero_of_inner_product_basis (fun _ ↦ b) fun p ↦ inner_eq_zero_symm.mp ?_
+  by_cases hp : Function.Injective p
+  · obtain ⟨s, σ, rfl⟩ := exists_eq_numbering_comp hp
+    have hs := h s
+    rw [inner_fermionicState b hv, mul_eq_zero] at hs
+    refine (inner_product_comp_of_mem_fermionicSubspace b hv σ _).trans ?_
+    rw [hs.resolve_left (sqrt_card_perm_ne_zero ι), mul_zero]
+  · exact inner_product_eq_zero_of_not_injective b hv hp
+
 /-- The occupation number basis of fermions. A basis of one-particle states gives one state for
 every choice of occupied one-particle states, each of them occupied once. -/
 noncomputable def fermionicBasis :
@@ -158,17 +175,8 @@ noncomputable def fermionicBasis :
   .mkOfOrthogonalEqBot (v := fun s ↦ ⟨fermionicState b s, fermionicState_mem b s⟩)
     ((orthonormal_fermionicState b).codRestrict _ (fermionicState_mem b)) <|
       (Submodule.eq_bot_iff _).mpr fun v hv ↦ Subtype.ext <|
-        eq_zero_of_inner_product_basis (fun _ ↦ b) fun p ↦ by
-          refine inner_eq_zero_symm.mp ?_
-          by_cases hp : Function.Injective p
-          · obtain ⟨s, σ, rfl⟩ := exists_eq_numbering_comp hp
-            have h : ⟪fermionicState b s, (v : ⨂ₕ _ : ι, H)⟫_ℂ = 0 :=
-              (Submodule.mem_orthogonal _ v).mp hv _ (Submodule.subset_span ⟨s, rfl⟩)
-            rw [inner_fermionicState b v.2, mul_eq_zero] at h
-            refine (inner_product_comp_of_mem_fermionicSubspace b v.2 σ _).trans ?_
-            rw [h.resolve_left, mul_zero]
-            exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr Fintype.card_pos)).ne'
-          · exact inner_product_eq_zero_of_not_injective b v.2 hp
+        eq_zero_of_inner_fermionicState b v.2 fun s ↦
+          (Submodule.mem_orthogonal _ v).mp hv _ (Submodule.subset_span ⟨s, rfl⟩)
 
 @[simp]
 lemma coe_fermionicBasis (s : {s : Finset κ // s.card = Fintype.card ι}) :

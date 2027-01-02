@@ -8,16 +8,19 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Unitary.Span
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import Physlib.QuantumMechanics.HilbertSpaces.Basic
+public import Physlib.Mathematics.ForMathlib.PiInduction
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Basic
 
 /-!
 # Product observables of many particles
 
+The product of one observable for each particle.
+
 ## i. Overview
 
-Observables `a i` of the particles have a product `a₁ ⊗ … ⊗ a_N`, which measures all of them
-together. It is linear in every factor. The product of positive observables is positive and the
-product of certain outcomes is the certain outcome.
+Observables `a i` of the particles have a product `a₁ ⊗ … ⊗ a_N`. In a product vector its
+expectation value is the product of the expectation values of the particles. The product is linear
+in every factor and the product of positive observables is positive.
 
 ## ii. Key results
 
@@ -60,6 +63,17 @@ lemma mapAlgebraic_update [DecidableEq ι] (A : Π i, 𝓑(E i)) (i : ι) (B : �
   congrArg PiTensorProduct.map <| funext fun j ↦
     Function.apply_update (fun _ C ↦ ContinuousLinearMap.toLinearMap C) A i B j
 
+/-- The product of operators as a linear map of the operator of particle `i`. -/
+def mapFactor [DecidableEq ι] (A : Π i, 𝓑(E i)) (i : ι) :
+    𝓑(E i) →ₗ[ℂ] AlgebraicManyParticleSpace E →ₗ[ℂ] AlgebraicManyParticleSpace E where
+  toFun B := mapAlgebraic (Function.update A i B)
+  map_add' B C := by
+    rw [mapAlgebraic_update, mapAlgebraic_update, mapAlgebraic_update]
+    exact (PiTensorProduct.mapMultilinear ℂ E E).map_update_add _ i _ _
+  map_smul' c B := by
+    rw [mapAlgebraic_update, mapAlgebraic_update]
+    exact (PiTensorProduct.mapMultilinear ℂ E E).map_update_smul _ i c _
+
 variable [∀ i, CompleteSpace (E i)]
 
 /-- The product of unitary operators preserves the norm. -/
@@ -69,50 +83,18 @@ lemma norm_mapAlgebraic_of_mem_unitary {A : Π i, 𝓑(E i)} (hA : ∀ i, A i �
     (fun x y ↦ ?_) v
   simp [inner_map_map_of_mem_unitary (hA _)]
 
-/-- A product of operators is bounded if it is bounded for every unitary factor `i`, because every
-operator is a superposition of unitary operators. -/
-lemma exists_norm_mapAlgebraic_update_le [DecidableEq ι] (A : Π i, 𝓑(E i)) (i : ι)
-    (h : ∀ U ∈ unitary 𝓑(E i), ∃ C : ℝ, ∀ v, ‖mapAlgebraic (Function.update A i U) v‖ ≤ C * ‖v‖)
-    (B : 𝓑(E i)) : ∃ C : ℝ, ∀ v, ‖mapAlgebraic (Function.update A i B) v‖ ≤ C * ‖v‖ := by
-  have hB : B ∈ Submodule.span ℂ (unitary 𝓑(E i) : Set 𝓑(E i)) :=
-    (CStarAlgebra.span_unitary (A := 𝓑(E i))).ge Submodule.mem_top
-  simp only [mapAlgebraic_update] at h ⊢
-  induction hB using Submodule.span_induction with
-  | mem B hB => exact h B hB
-  | zero =>
-    refine ⟨0, fun v ↦ ?_⟩
-    rw [ContinuousLinearMap.toLinearMap_zero, MultilinearMap.map_update_zero, zero_mul]
-    exact norm_zero.le
-  | add B C _ _ hB hC =>
-    obtain ⟨b, hb⟩ := hB
-    obtain ⟨c, hc⟩ := hC
-    refine ⟨b + c, fun v ↦ ?_⟩
-    rw [ContinuousLinearMap.toLinearMap_add, MultilinearMap.map_update_add, add_mul]
-    exact norm_add_le_of_le (hb v) (hc v)
-  | smul c B _ hB =>
-    obtain ⟨b, hb⟩ := hB
-    refine ⟨‖c‖ * b, fun v ↦ ?_⟩
-    rw [ContinuousLinearMap.toLinearMap_smul, MultilinearMap.map_update_smul, mul_assoc]
-    exact (norm_smul_le c _).trans (mul_le_mul_of_nonneg_left (hb v) (norm_nonneg c))
-
-/-- The product of bounded operators is bounded. -/
-lemma exists_norm_mapAlgebraic_le (A : Π i, 𝓑(E i)) :
-    ∃ C : ℝ, ∀ v, ‖mapAlgebraic A v‖ ≤ C * ‖v‖ := by
+/-- The product of bounded operators is bounded. Every operator is a superposition of unitary
+operators, whose product preserves the norm. -/
+lemma mapAlgebraic_mem_range_coeLM (A : Π i, 𝓑(E i)) :
+    mapAlgebraic A ∈ (coeLM ℂ : 𝓑(AlgebraicManyParticleSpace E) →ₗ[ℂ] _).range := by
   classical
-  suffices h : ∀ (s : Finset ι) (A : Π i, 𝓑(E i)), (∀ i ∉ s, A i ∈ unitary 𝓑(E i)) →
-      ∃ C : ℝ, ∀ v, ‖mapAlgebraic A v‖ ≤ C * ‖v‖ from h Finset.univ A (by simp)
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    exact fun A hA ↦ ⟨1, fun v ↦ by
-      rw [one_mul, norm_mapAlgebraic_of_mem_unitary fun i ↦ hA i (Finset.notMem_empty i)]⟩
-  | insert i s _ ih =>
-    intro A hA
+  refine Function.forall_of_forall_mem_of_update (P := fun A ↦ mapAlgebraic A ∈ (coeLM ℂ).range)
+    (fun i ↦ (unitary 𝓑(E i) : Set 𝓑(E i))) (fun U hU ↦ ?_) (fun A i hA ↦ ?_) A
+  · exact ⟨(mapAlgebraic U).mkContinuous 1 fun v ↦ by
+      rw [norm_mapAlgebraic_of_mem_unitary hU, one_mul], rfl⟩
+  · have h := (Submodule.span_le (p := (coeLM ℂ).range.comap (mapFactor A i))).mpr hA
     rw [← Function.update_eq_self i A]
-    refine exists_norm_mapAlgebraic_update_le A i (fun U hU ↦ ih _ fun j hj ↦ ?_) (A i)
-    obtain rfl | hji := eq_or_ne j i
-    · simpa using hU
-    · simpa [hji] using hA j (by simp [hji, hj])
+    exact h ((CStarAlgebra.span_unitary (A := 𝓑(E i))).ge Submodule.mem_top)
 
 /-- The extension of a product of operators to the Hilbert space. -/
 def mapL (A : Π i, 𝓑(E i)) : 𝓑(⨂ₕ i, E i) :=
@@ -120,8 +102,9 @@ def mapL (A : Π i, 𝓑(E i)) : 𝓑(⨂ₕ i, E i) :=
 
 lemma mapL_product (A : Π i, 𝓑(E i)) (x : Π i, E i) :
     mapL A (product x) = product fun i ↦ A i (x i) := by
-  obtain ⟨C, hC⟩ := exists_norm_mapAlgebraic_le A
-  exact (LinearMap.extendOfNorm_eq (denseRange_ofAlgebraic E) ⟨C, by simpa using hC⟩
+  obtain ⟨T, hT⟩ := mapAlgebraic_mem_range_coeLM A
+  exact (LinearMap.extendOfNorm_eq (denseRange_ofAlgebraic E)
+    ⟨‖T‖, by simpa [← hT] using T.le_opNorm⟩
     (PiTensorProduct.tprod ℂ x)).trans
       (congrArg (ofAlgebraic E) (PiTensorProduct.map_tprod _ x))
 
@@ -178,10 +161,7 @@ lemma productObservable_nonneg {a : Π i, (quantum (E i)).Observables} (ha : ∀
       star (productOperator b) * productOperator b := by
     rw [← productOperator_star, ← productOperator_mul]
     exact congrArg _ (funext hb)
-  have h0 : 0 ≤ productOperator fun i ↦ ((a i : selfAdjoint 𝓑(E i)) : 𝓑(E i)) := by
-    rw [h]
-    exact star_mul_self_nonneg _
-  exact h0
+  exact (star_mul_self_nonneg (productOperator b)).trans_eq h.symm
 
 /-- The product of certain outcomes is the certain outcome. -/
 @[simp]

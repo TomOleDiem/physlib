@@ -215,6 +215,8 @@ public import Physlib.Mathematics.ForMathlib.OneParameterSubgroups.Basic
 public import Physlib.Mathematics.ForMathlib.OneParameterSubgroups.Unitary
 public import Physlib.Mathematics.ForMathlib.OrthogonalMatrix
 public import Physlib.Mathematics.ForMathlib.PerfectPairing
+public import Physlib.Mathematics.ForMathlib.PermCharacter
+public import Physlib.Mathematics.ForMathlib.PiInduction
 public import Physlib.Mathematics.ForMathlib.PosSemidef
 public import Physlib.Mathematics.ForMathlib.Representation
 public import Physlib.Mathematics.ForMathlib.SchurTriangulation
@@ -414,7 +416,6 @@ public import Physlib.ProbabilisticTheory.State.Discrimination
 public import Physlib.ProbabilisticTheory.State.Local
 public import Physlib.ProbabilisticTheory.State.Metric
 public import Physlib.ProbabilisticTheory.State.Pairing
-public import Physlib.ProbabilisticTheory.State.Prescribed
 public import Physlib.ProbabilisticTheory.State.Separation
 public import Physlib.ProbabilisticTheory.State.Symmetry
 public import Physlib.ProbabilisticTheory.State.Weight
@@ -521,11 +522,9 @@ public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.BosonicBasis
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.FermionicBasis
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.IdenticalParticles
-public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Indistinguishable
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Observables
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Permutation
 public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.ProductBasis
-public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.ProductState
 public import Physlib.QuantumMechanics.HilbertSpaces.NormalChannel
 public import Physlib.QuantumMechanics.HilbertSpaces.NormalState
 public import Physlib.QuantumMechanics.HilbertSpaces.OneDimension.Basic
@@ -549,7 +548,6 @@ public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.PositionStates
 public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.SchwartzSubmodule
 public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.SobolevSubmodule
 public import Physlib.QuantumMechanics.HilbertSpaces.TensorProducts.CompleteTensorProduct
-public import Physlib.QuantumMechanics.HilbertSpaces.UnitaryAction
 public import Physlib.QuantumMechanics.HilbertSpaces.VectorState
 public import Physlib.QuantumMechanics.Hydrogen.Basic
 public import Physlib.QuantumMechanics.Hydrogen.LaplaceRungeLenzVector

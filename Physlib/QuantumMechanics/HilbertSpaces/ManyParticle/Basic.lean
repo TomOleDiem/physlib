@@ -12,6 +12,8 @@ public import Physlib.Mathematics.ForMathlib.HilbertSpace.PiTensorProduct
 /-!
 # The Hilbert space of many particles
 
+The completed tensor product of the Hilbert spaces of the particles.
+
 ## i. Overview
 
 The state vectors of several particles are superpositions of product vectors `x₁ ⊗ … ⊗ x_N`, in
@@ -58,10 +60,10 @@ def AlgebraicManyParticleSpace (E : ι → Type*) [∀ i, NormedAddCommGroup (E 
 variable (E : ι → Type*) [∀ i, NormedAddCommGroup (E i)] [∀ i, InnerProductSpace ℂ (E i)]
 
 instance : NormedAddCommGroup (AlgebraicManyParticleSpace E) :=
-  (PiTensorProduct.innerCore E).toNormedAddCommGroup
+  (PiTensorProduct.innerCore ℂ E).toNormedAddCommGroup
 
 instance : InnerProductSpace ℂ (AlgebraicManyParticleSpace E) :=
-  .ofCore (PiTensorProduct.innerCore E).toCore
+  .ofCore (PiTensorProduct.innerCore ℂ E).toCore
 
 /-! ## B. The Hilbert space -/
 
@@ -102,18 +104,14 @@ lemma norm_product (x : Π i, E i) : ‖product x‖ = ∏ i, ‖x i‖ := by
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← Finset.prod_pow, ← Complex.ofReal_inj]
   simpa [inner_self_eq_norm_sq_to_K] using inner_product x x
 
-lemma product_ne_zero {x : Π i, E i} (hx : ∀ i, x i ≠ 0) : product x ≠ 0 := by
-  rw [← norm_ne_zero_iff, norm_product]
-  exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ norm_ne_zero_iff.mpr (hx i)
-
 /-- A linear map that preserves the overlaps of product vectors preserves the norm. -/
 lemma norm_apply_of_innerForm_tprod {κ : Type*} [Fintype κ] {G : κ → Type*}
     [∀ k, NormedAddCommGroup (G k)] [∀ k, InnerProductSpace ℂ (G k)]
     (f : (⨂[ℂ] i, E i) →ₗ[ℂ] ⨂[ℂ] k, G k)
-    (hf : ∀ x y, PiTensorProduct.innerForm G (f (PiTensorProduct.tprod ℂ x))
+    (hf : ∀ x y, PiTensorProduct.innerForm ℂ G (f (PiTensorProduct.tprod ℂ x))
       (f (PiTensorProduct.tprod ℂ y)) = ∏ i, ⟪x i, y i⟫_ℂ) (v : AlgebraicManyParticleSpace E) :
     norm (E := AlgebraicManyParticleSpace G) (f v) = ‖v‖ := by
-  have h : ((PiTensorProduct.innerForm G).comp f).compl₂ f = PiTensorProduct.innerForm E := by
+  have h : ((PiTensorProduct.innerForm ℂ G).comp f).compl₂ f = PiTensorProduct.innerForm ℂ E := by
     ext x y
     simpa using hf x y
   exact (LinearMap.isometryOfInner (E := AlgebraicManyParticleSpace E)

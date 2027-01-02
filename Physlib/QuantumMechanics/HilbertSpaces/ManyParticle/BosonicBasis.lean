@@ -12,6 +12,8 @@ public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.ProductBasis
 /-!
 # Occupation number basis of bosons
 
+The basis states of `N` bosons are the ways to distribute them over the one-particle states.
+
 ## i. Overview
 
 A state of identical bosons is described by how many particles are in each one-particle state. Each
@@ -53,11 +55,6 @@ variable {ι : Type*} [Fintype ι] {κ H : Type*} [NormedAddCommGroup H] [InnerP
 many particles are in each state and not which ones. -/
 def occupation (p : ι → κ) : Sym κ (Fintype.card ι) := ⟨Finset.univ.val.map p, by simp⟩
 
-lemma map_comp_equiv_univ {α β : Type*} [Fintype α] [Fintype β] (e : α ≃ β) (f : β → κ) :
-    Finset.univ.val.map (f ∘ e) = Finset.univ.val.map f := by
-  rw [← Multiset.map_map, ← Finset.map_univ_equiv e]
-  rfl
-
 /-- Two assignments have the same occupation exactly when they differ by an exchange of
 particles. -/
 lemma occupation_eq_iff {p q : ι → κ} : occupation p = occupation q ↔ ∃ σ : Perm ι, p = q ∘ σ := by
@@ -70,14 +67,16 @@ lemma occupation_eq_iff {p q : ι → κ} : occupation p = occupation q ↔ ∃ 
     exact ⟨.ofFiberEquiv fun k ↦ Fintype.equivOfCardEq (hc k),
       funext fun i ↦ (ofFiberEquiv_map _ i).symm⟩
   · rintro ⟨σ, rfl⟩
-    exact Subtype.ext (map_comp_equiv_univ σ q)
+    exact Subtype.ext <| (Multiset.map_map _ _ _).symm.trans <|
+      congrArg (Multiset.map q) (Multiset.map_univ_val_equiv σ)
 
 /-- Every occupation with the right number of particles is the occupation of an assignment. -/
 lemma occupation_surjective : Function.Surjective (occupation : (ι → κ) → _) := by
   rintro ⟨m, hm⟩
   induction m using Quotient.inductionOn with | h l => ?_
   have e : ι ≃ Fin l.length := Fintype.equivFinOfCardEq hm.symm
-  refine ⟨l.get ∘ e, Subtype.ext ((map_comp_equiv_univ e l.get).trans ?_)⟩
+  refine ⟨l.get ∘ e, Subtype.ext <| (Multiset.map_map _ _ _).symm.trans ?_⟩
+  rw [Multiset.map_univ_val_equiv]
   simp
 
 /-! ## B. Occupation number states -/
@@ -110,36 +109,52 @@ lemma bosonicState_mem (m : Sym κ (Fintype.card ι)) : bosonicState b m ∈ bos
   exact Eq.congr_left (occupation_eq_iff.mpr ⟨σ, by ext; simp⟩)
 
 /-- All arrangements of the same occupation have the same coefficient in a bosonic vector. -/
+lemma inner_product_eq_of_occupation_eq {v : ⨂ₕ _ : ι, H} (hv : v ∈ bosonicSubspace ι H)
+    {p q : ι → κ} (h : occupation q = occupation p) :
+    ⟪product (b ∘ q), v⟫_ℂ = ⟪product (b ∘ p), v⟫_ℂ := by
+  obtain ⟨σ, rfl⟩ := occupation_eq_iff.mp h
+  rw [← Function.comp_assoc, inner_product_permutation, hv σ]
+
+/-- The coefficient of a bosonic vector in an occupation number state is the coefficient of one
+arrangement times the square root of the number of arrangements. -/
 lemma inner_bosonicState {v : ⨂ₕ _ : ι, H} (hv : v ∈ bosonicSubspace ι H) (p : ι → κ) :
     ⟪bosonicState b (occupation p), v⟫_ℂ =
       (√(arrangements (occupation p)).card : ℂ) * ⟪product (b ∘ p), v⟫_ℂ := by
-  have h : ∀ q ∈ arrangements (occupation p), ⟪product (b ∘ q), v⟫_ℂ = ⟪product (b ∘ p), v⟫_ℂ := by
-    intro q hq
-    obtain ⟨σ, rfl⟩ := occupation_eq_iff.mp (mem_arrangements.mp hq)
-    rw [← Function.comp_assoc, inner_product_permutation, hv σ]
-  rw [bosonicState, inner_smul_left, sum_inner, Finset.sum_congr rfl h, Finset.sum_const,
-    nsmul_eq_mul, ← mul_assoc]
-  congr 1
-  have h0 : (√(arrangements (occupation p)).card : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (card_arrangements_pos _))).ne'
-  have h1 : (√(arrangements (occupation p)).card : ℂ) * √(arrangements (occupation p)).card =
-      (arrangements (occupation p)).card := by
-    exact_mod_cast Real.mul_self_sqrt (Nat.cast_nonneg _)
-  rw [← h1, map_inv₀, Complex.conj_ofReal, inv_mul_cancel_left₀ h0]
+  rw [bosonicState, inner_smul_left, sum_inner, Finset.sum_congr rfl fun q hq ↦
+    inner_product_eq_of_occupation_eq b hv (mem_arrangements.mp hq), Finset.sum_const,
+    nsmul_eq_mul, ← mul_assoc, map_inv₀, Complex.conj_ofReal, inv_mul_eq_div]
+  exact congrArg (· * _) (by exact_mod_cast Real.div_sqrt)
+
+lemma inner_product_bosonicState (p : ι → κ) (m : Sym κ (Fintype.card ι))
+    [Decidable (occupation p = m)] :
+    ⟪product (b ∘ p), bosonicState b m⟫_ℂ =
+      if occupation p = m then ((√(arrangements m).card)⁻¹ : ℂ) else 0 := by
+  classical
+  have h (q : ι → κ) : ⟪product (b ∘ p), product (b ∘ q)⟫_ℂ = if p = q then 1 else 0 :=
+    orthonormal_iff_ite.mp (orthonormal_product fun _ : ι ↦ b.orthonormal) p q
+  simp [bosonicState, inner_smul_right, inner_sum, h, mem_arrangements]
+
+lemma sqrt_card_arrangements_ne_zero (m : Sym κ (Fintype.card ι)) :
+    (√(arrangements m).card : ℂ) ≠ 0 := by
+  exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (card_arrangements_pos m))).ne'
 
 lemma orthonormal_bosonicState :
     Orthonormal ℂ (bosonicState b : Sym κ (Fintype.card ι) → ⨂ₕ _ : ι, H) := by
   classical
   refine orthonormal_iff_ite.mpr fun m n ↦ ?_
   obtain ⟨p, rfl⟩ := occupation_surjective m
-  have h (q : ι → κ) : ⟪product (b ∘ p), product (b ∘ q)⟫_ℂ = if p = q then 1 else 0 :=
-    orthonormal_iff_ite.mp (orthonormal_product fun _ : ι ↦ b.orthonormal) p q
-  rw [inner_bosonicState b (bosonicState_mem b n), bosonicState, inner_smul_right, inner_sum]
-  simp only [h, Finset.sum_ite_eq, mem_arrangements]
-  split_ifs with hn
-  · rw [hn, mul_one, mul_inv_cancel₀]
-    exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (card_arrangements_pos n))).ne'
-  · simp
+  rw [inner_bosonicState b (bosonicState_mem b n), inner_product_bosonicState, mul_ite, mul_zero]
+  split_ifs with h
+  · rw [h, mul_inv_cancel₀ (sqrt_card_arrangements_ne_zero n)]
+  · rfl
+
+/-- A bosonic vector orthogonal to all occupation number states is zero. -/
+lemma eq_zero_of_inner_bosonicState {v : ⨂ₕ _ : ι, H} (hv : v ∈ bosonicSubspace ι H)
+    (h : ∀ m, ⟪bosonicState b m, v⟫_ℂ = 0) : v = 0 := by
+  refine eq_zero_of_inner_product_basis (fun _ ↦ b) fun p ↦ inner_eq_zero_symm.mp ?_
+  have hp := h (occupation p)
+  rw [inner_bosonicState b hv, mul_eq_zero] at hp
+  exact hp.resolve_left (sqrt_card_arrangements_ne_zero _)
 
 /-- The occupation number basis of bosons. A basis of one-particle states gives one state for every
 way to distribute the particles over the one-particle states. -/
@@ -148,12 +163,8 @@ noncomputable def bosonicBasis :
   .mkOfOrthogonalEqBot (v := fun m ↦ ⟨bosonicState b m, bosonicState_mem b m⟩)
     ((orthonormal_bosonicState b).codRestrict _ (bosonicState_mem b)) <|
       (Submodule.eq_bot_iff _).mpr fun v hv ↦ Subtype.ext <|
-        eq_zero_of_inner_product_basis (fun _ ↦ b) fun p ↦ by
-          have h : ⟪bosonicState b (occupation p), (v : ⨂ₕ _ : ι, H)⟫_ℂ = 0 :=
-            (Submodule.mem_orthogonal _ v).mp hv _ (Submodule.subset_span ⟨occupation p, rfl⟩)
-          rw [inner_bosonicState b v.2, mul_eq_zero] at h
-          refine inner_eq_zero_symm.mp (h.resolve_left ?_)
-          exact_mod_cast (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (card_arrangements_pos _))).ne'
+        eq_zero_of_inner_bosonicState b v.2 fun m ↦
+          (Submodule.mem_orthogonal _ v).mp hv _ (Submodule.subset_span ⟨m, rfl⟩)
 
 @[simp]
 lemma coe_bosonicBasis (m : Sym κ (Fintype.card ι)) :
