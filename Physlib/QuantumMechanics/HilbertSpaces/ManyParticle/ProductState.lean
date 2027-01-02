@@ -97,7 +97,7 @@ lemma linearCombination_nonneg_of_update [DecidableEq ι] (α : Π i, (quantum (
   simpa [hB] using map_nonneg (α i) h0
 
 /-- Any states `α i` of the particles have a product state. -/
-theorem exists_state_productObservable (α : Π i, (quantum (E i)).State) :
+lemma exists_state_productObservable (α : Π i, (quantum (E i)).State) :
     ∃ ω : (quantum (⨂ₕ i, E i)).State, ∀ a, ω (productObservable a) = ∏ i, α i (a i) := by
   classical
   refine State.exists_forall_apply_eq productObservable _ (k₀ := 1) productObservable_one

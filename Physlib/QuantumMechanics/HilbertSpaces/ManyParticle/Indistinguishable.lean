@@ -80,7 +80,7 @@ lemma mem_bosonicSubspace_or_mem_fermionicSubspace [DecidableEq ι] {v : ⨂ₕ 
       simp [hf, Perm.sign_swap hxy, Units.smul_def, ← hc (swap x y), hxy']
 
 /-- No exchange of particles changes the state of `v` exactly when `v` is bosonic or fermionic. -/
-theorem isInvariant_vectorState_iff [DecidableEq ι] {v : ⨂ₕ _ : ι, H} (hv : v ≠ 0) :
+lemma isInvariant_vectorState_iff [DecidableEq ι] {v : ⨂ₕ _ : ι, H} (hv : v ≠ 0) :
     (vectorState (mk ℂ v hv)).IsInvariant ((unitaryReversible _).comp (permutation ι H)) ↔
       v ∈ bosonicSubspace ι H ∨ v ∈ fermionicSubspace ι H := by
   simp only [State.IsInvariant, MonoidHom.comp_apply, unitaryReversible_smul_vectorState,

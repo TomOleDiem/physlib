@@ -179,7 +179,7 @@ lemma coe_fermionicBasis (s : {s : Finset κ // s.card = Fintype.card ι}) :
 
 /-- The state space of `N` fermions with `d` one-particle states has dimension `d.choose N`, the
 number of ways to choose `N` different states. -/
-theorem finrank_fermionicSubspace [FiniteDimensional ℂ H] :
+lemma finrank_fermionicSubspace [FiniteDimensional ℂ H] :
     Module.finrank ℂ (fermionicSubspace ι H) =
       (Module.finrank ℂ H).choose (Fintype.card ι) := by
   have := FiniteDimensional.completeSpace ℂ H

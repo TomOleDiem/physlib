@@ -164,7 +164,7 @@ lemma coe_bosonicBasis (m : Sym κ (Fintype.card ι)) :
 
 /-- The state space of `N` bosons with `d` one-particle states has dimension `(d + N - 1).choose N`,
 the number of ways to choose `N` of `d` states with repetition. -/
-theorem finrank_bosonicSubspace [FiniteDimensional ℂ H] :
+lemma finrank_bosonicSubspace [FiniteDimensional ℂ H] :
     Module.finrank ℂ (bosonicSubspace ι H) =
       (Module.finrank ℂ H).multichoose (Fintype.card ι) := by
   classical
