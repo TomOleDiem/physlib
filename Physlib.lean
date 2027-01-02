@@ -188,6 +188,7 @@ public import Physlib.Mathematics.ForMathlib.HasTemperateGrowth
 public import Physlib.Mathematics.ForMathlib.Hermitian
 public import Physlib.Mathematics.ForMathlib.HilbertSpace.HilbertBasis
 public import Physlib.Mathematics.ForMathlib.HilbertSpace.Parseval
+public import Physlib.Mathematics.ForMathlib.HilbertSpace.PiTensorProduct
 public import Physlib.Mathematics.ForMathlib.HilbertSpace.PolarDecomposition
 public import Physlib.Mathematics.ForMathlib.HilbertSpace.TraceClass.AbsoluteValue
 public import Physlib.Mathematics.ForMathlib.HilbertSpace.TraceClass.Basic
@@ -214,6 +215,8 @@ public import Physlib.Mathematics.ForMathlib.OneParameterSubgroups.Basic
 public import Physlib.Mathematics.ForMathlib.OneParameterSubgroups.Unitary
 public import Physlib.Mathematics.ForMathlib.OrthogonalMatrix
 public import Physlib.Mathematics.ForMathlib.PerfectPairing
+public import Physlib.Mathematics.ForMathlib.PermCharacter
+public import Physlib.Mathematics.ForMathlib.PiInduction
 public import Physlib.Mathematics.ForMathlib.PosSemidef
 public import Physlib.Mathematics.ForMathlib.Representation
 public import Physlib.Mathematics.ForMathlib.SchurTriangulation
@@ -510,10 +513,18 @@ public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.Eigenfunc
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.Examples
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 public import Physlib.QuantumMechanics.HilbertSpaces.Basic
+public import Physlib.QuantumMechanics.HilbertSpaces.Compression
 public import Physlib.QuantumMechanics.HilbertSpaces.DensityOperator
 public import Physlib.QuantumMechanics.HilbertSpaces.Effect
 public import Physlib.QuantumMechanics.HilbertSpaces.FiniteTarget.Basic
 public import Physlib.QuantumMechanics.HilbertSpaces.FiniteTarget.Operators
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Basic
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.BosonicBasis
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.FermionicBasis
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.IdenticalParticles
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Observables
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.Permutation
+public import Physlib.QuantumMechanics.HilbertSpaces.ManyParticle.ProductBasis
 public import Physlib.QuantumMechanics.HilbertSpaces.NormalChannel
 public import Physlib.QuantumMechanics.HilbertSpaces.NormalState
 public import Physlib.QuantumMechanics.HilbertSpaces.OneDimension.Basic
