@@ -112,15 +112,10 @@ lemma mem_SL_iff {n : ℕ} {g : GL (Fin n) ℂ} :
 /-- A traceless matrix is a generator of `SL(n, ℂ)`, since `det (exp (t X)) = exp (t tr X) = 1`. -/
 lemma mem_lieAlgebra_SL {n : ℕ} {X : Matrix (Fin n) (Fin n) ℂ} (htr : X.trace = 0) :
     X ∈ (SL n).lieAlgebra := by
-  intro t
+  refine mem_lieAlgebra_iff.2 fun t => ?_
   have hdet : (exp (t • X)).det = 1 := by
     rw [Matrix.det_exp, trace_smul, htr, smul_zero, exp_zero]
-  exact ⟨⟨(isUnit_exp (t • X)).unit, mem_SL_iff.2 hdet⟩, rfl⟩
-
-/-- A traceless matrix lies in the Lie algebra of `SL(n, ℂ)`. -/
-lemma mem_lieSubalgebra_SL {n : ℕ} {X : Matrix (Fin n) (Fin n) ℂ} (htr : X.trace = 0) :
-    X ∈ (SL n).lieSubalgebra :=
-  mem_lieAlgebra_SL htr
+  exact ⟨(isUnit_exp (t • X)).unit, mem_SL_iff.2 hdet, rfl⟩
 
 /-- The elements of `SL(n, ℂ)` as a global gauge group are those of Mathlib's special linear
 group. -/
@@ -136,7 +131,7 @@ noncomputable def SL.toSpecialLinearGroup (n : ℕ) :
 
 /-- The identification of the two forms of `SL(n, ℂ)` is continuous. -/
 lemma continuous_SL_toSpecialLinearGroup (n : ℕ) : Continuous (SL.toSpecialLinearGroup n) :=
-  (Units.continuous_val.comp continuous_subtype_val).subtype_mk _
+  (Units.continuous_val.comp continuous_subtypeVal).subtype_mk _
 
 end GlobalGaugeGroup
 
@@ -224,20 +219,19 @@ variable {κ : Type} [Fintype κ] [DecidableEq κ] {G : GlobalGaugeGroup κ}
 
 /-- The derivative of a representation along a generator lies in the span of the operators
 `ρ g - 1`, as the limit of the difference quotients `(ρ (exp (t X)) - 1) / t`. -/
-lemma derivRep_mem_span (X : G.lieSubalgebra) :
+lemma derivRep_mem_span (X : G.lieAlgebra) :
     derivRep ρ X ∈
       Submodule.span ℂ (Set.range fun g => ((ρ g : (W →L[ℂ] W)ˣ) : W →L[ℂ] W) - 1) := by
   have : CompleteSpace W := FiniteDimensional.completeSpace ℂ W
-  let X' : G.lieAlgebra := ⟨X.1, X.2⟩
   refine Submodule.mem_of_hasDerivAt (Submodule.isClosed_of_finiteDimensional _)
-    (f := fun t => ((ρ (G.oneParameterSubgroup X' t) : (W →L[ℂ] W)ˣ) : W →L[ℂ] W)) ?_
+    (f := fun t => ((ρ (G.oneParameterSubgroup X t) : (W →L[ℂ] W)ˣ) : W →L[ℂ] W)) ?_
     fun t => by
       simp only [oneParameterSubgroup_zero, map_one, Units.val_one]
       exact Submodule.subset_span (Set.mem_range_self _)
   have h := hasDerivAt_exp_smul_const' (𝕂 := ℝ) (derivRep ρ X) (0 : ℝ)
   simp only [zero_smul, exp_zero] at h
   refine h.congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)
-  exact derivRep_oneParameterSubgroup ρ X' t
+  exact derivRep_oneParameterSubgroup ρ X t
 
 end GlobalGaugeGroup
 
@@ -253,8 +247,8 @@ namespace GlobalGaugeGroup
 
 /-- The traceless part `X - (tr X / 2) 1` of a `2 × 2` complex matrix, as a homomorphism of real
 Lie algebras into the Lie algebra of `SL(2, ℂ)`. -/
-noncomputable def SL.tracelessPart : Matrix (Fin 2) (Fin 2) ℂ →ₗ⁅ℝ⁆ (SL 2).lieSubalgebra where
-  toFun X := ⟨X - (X.trace / 2) • 1, mem_lieSubalgebra_SL (by simp [trace_sub])⟩
+noncomputable def SL.tracelessPart : Matrix (Fin 2) (Fin 2) ℂ →ₗ⁅ℝ⁆ (SL 2).lieAlgebra where
+  toFun X := ⟨X - (X.trace / 2) • 1, mem_lieAlgebra_SL (by simp [trace_sub])⟩
   map_add' X Y := by
     apply Subtype.ext
     simp only [trace_add, add_div, add_smul, AddMemClass.coe_add]
@@ -272,7 +266,7 @@ noncomputable def SL.tracelessPart : Matrix (Fin 2) (Fin 2) ℂ →ₗ⁅ℝ⁆ 
 
 /-- The traceless part of a traceless matrix is the matrix itself. -/
 lemma SL.tracelessPart_of_trace_eq_zero {X : Matrix (Fin 2) (Fin 2) ℂ} (htr : X.trace = 0) :
-    SL.tracelessPart X = ⟨X, mem_lieSubalgebra_SL htr⟩ :=
+    SL.tracelessPart X = ⟨X, mem_lieAlgebra_SL htr⟩ :=
   Subtype.ext <| by simp [SL.tracelessPart, htr]
 
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
@@ -472,7 +466,7 @@ lemma exists_isReynolds_of_specialLinearGroup (hW : ContinuousMatrixCoeff W) :
     rw [mem_invariants]
     intro h
     simp only [LinearEquiv.conj_apply, LinearMap.coe_comp, Function.comp_apply,
-      ContinuousLinearMap.coe_coe, LinearEquiv.coe_coe, LinearEquiv.symm_symm]
+      ContinuousLinearMap.coe_coe, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm]
     rw [toRepresentation_apply_equivFun_symm]
     have := hPinv ((SL.toSpecialLinearGroup 2).symm h)
       ((Module.finBasis ℂ W.toSubmodule).equivFun w)

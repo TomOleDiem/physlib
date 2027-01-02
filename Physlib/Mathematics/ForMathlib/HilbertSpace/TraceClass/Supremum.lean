@@ -1,0 +1,192 @@
+/-
+Copyright (c) 2026 Tom Ole Diem. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tom Ole Diem
+-/
+module
+
+public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+public import Mathlib.Analysis.Normed.Module.WeakDual
+public import Physlib.Mathematics.ForMathlib.HilbertSpace.TraceClass.Duality
+
+/-!
+# Suprema of increasing families of operators
+
+For a trace-class operator `T` the trace `tr (A T)` of an increasing family of operators `A`
+converges to the trace of its supremum.
+
+## i. Overview
+
+If an increasing family of self-adjoint operators `A` has the supremum `B`, then `tr (A T)` tends
+to `tr (B T)` for every trace-class operator `T`.
+
+By the Banach–Alaoglu theorem a bounded family of operators `A` has a limit point `C` for which
+`tr (A T)` approaches `tr (C T)` for every trace-class operator `T`. For an increasing family
+every such limit point is the supremum.
+
+A positive operator is the supremum of finite sums of rank-one operators `|x⟩⟨x|`.
+
+On a separable Hilbert space the supremum of a directed set of operators is already the supremum of
+an increasing sequence in the set.
+
+## ii. Key results
+
+- `ContinuousLinearMap.TraceClass.le_of_tendsto_trace_smul` : limits of the traces `tr (A T)` for
+  every trace-class operator `T` preserve the order of the operators `A`.
+- `ContinuousLinearMap.TraceClass.tendsto_trace_smul_of_isLUB` : the trace `tr (A T)` of an
+  increasing family of operators `A` converges to the trace of its supremum.
+- `ContinuousLinearMap.TraceClass.isLUB_sum_selfRankOne` : a positive operator is the supremum of
+  finite sums of rank-one operators.
+- `ContinuousLinearMap.TraceClass.exists_monotone_isLUB` : on a separable Hilbert space a directed
+  set of operators contains an increasing sequence with the same supremum.
+
+## iii. Table of contents
+
+- A. Limits preserve the order
+- B. Increasing families converge to their supremum
+- C. Positive operators as suprema of rank-one operators
+- D. Increasing sequences on a separable Hilbert space
+
+## iv. References
+
+* None.
+
+-/
+
+@[expose] public section
+
+open Filter Topology TopologicalSpace
+open scoped ComplexOrder InnerProductSpace
+
+namespace ContinuousLinearMap.TraceClass
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-! ## A. Limits preserve the order -/
+
+/-- For families of operators `Aᵢ` and `Bᵢ` whose traces `tr (Aᵢ T)` and `tr (Bᵢ T)` tend to
+`tr (C T)` and `tr (D T)` for every trace-class operator `T`, if eventually `Aᵢ ≤ Bᵢ`, then
+`C ≤ D`. -/
+lemma le_of_tendsto_trace_smul {ι : Type*} {l : Filter ι} [l.NeBot] {A B : ι → H →L[ℂ] H}
+    {C D : H →L[ℂ] H}
+    (hA : ∀ T : TraceClass H, Tendsto (fun i ↦ trace (A i • T)) l (𝓝 (trace (C • T))))
+    (hB : ∀ T : TraceClass H, Tendsto (fun i ↦ trace (B i • T)) l (𝓝 (trace (D • T))))
+    (h : ∀ᶠ i in l, A i ≤ B i) : C ≤ D := by
+  rw [← sub_nonneg, nonneg_iff_trace_smul_rankOne_nonneg]
+  intro x
+  have hx := (hB (rankOne x x)).sub (hA (rankOne x x))
+  simp only [← map_sub, ← sub_smul] at hx
+  exact ge_of_tendsto hx
+    (h.mono fun i hi ↦ nonneg_iff_trace_smul_rankOne_nonneg.mp (sub_nonneg.mpr hi) x)
+
+/-! ## B. Increasing families converge to their supremum -/
+
+/-- Along an ultrafilter the traces `tr (Aᵢ T)` of a family of operators `Aᵢ` of eventually bounded
+norm tend to `tr (C T)` for an operator `C`. This is the Banach–Alaoglu theorem. -/
+lemma exists_tendsto_trace_smul {ι : Type*} {U : Ultrafilter ι} {A : ι → H →L[ℂ] H} {r : ℝ}
+    (hA : ∀ᶠ i in U, ‖A i‖ ≤ r) : ∃ C : H →L[ℂ] H, ∀ T : TraceClass H,
+      Tendsto (fun i ↦ trace (A i • T)) U (𝓝 (trace (C • T))) := by
+  have hA' : ∀ᶠ i in U, StrongDual.toWeakDual (tracePairing (A i)) ∈
+      WeakDual.toStrongDual ⁻¹' Metric.closedBall 0 r := by
+    simpa [norm_tracePairing] using hA
+  obtain ⟨φ, -, hφ⟩ := (WeakDual.isCompact_closedBall (𝕜 := ℂ) 0 r).ultrafilter_le_nhds
+    (U.map fun i ↦ StrongDual.toWeakDual (tracePairing (A i))) (le_principal_iff.mpr hA')
+  obtain ⟨C, rfl⟩ := tracePairing_surjective (WeakDual.toStrongDual φ)
+  rw [Ultrafilter.coe_map] at hφ
+  exact ⟨C, fun T ↦ ((WeakDual.continuous_eval continuous_id T).tendsto _).comp hφ⟩
+
+variable {ι : Type*} [Preorder ι] {A : ι → selfAdjoint (H →L[ℂ] H)}
+  {B : selfAdjoint (H →L[ℂ] H)}
+
+/-- If `tr (Aᵢ T)` tends to `tr (C T)` for every trace-class operator `T` along an increasing
+family of self-adjoint operators `Aᵢ` with supremum `B`, then `C = B`. -/
+lemma eq_of_isLUB_of_tendsto_trace_smul (hA : Monotone A) (hB : IsLUB (Set.range A) B)
+    {l : Filter ι} [l.NeBot] (hl : l ≤ atTop) {C : H →L[ℂ] H}
+    (hC : ∀ T : TraceClass H, Tendsto (fun i ↦ trace ((A i : H →L[ℂ] H) • T)) l
+      (𝓝 (trace (C • T)))) : C = B := by
+  have hup : C ≤ B := le_of_tendsto_trace_smul hC (fun _ ↦ tendsto_const_nhds)
+    (.of_forall fun i ↦ hB.1 (Set.mem_range_self i))
+  have hCsa : IsSelfAdjoint C := by
+    simpa using (sub_nonneg.mpr hup).isSelfAdjoint.neg.add B.2
+  have hC' : (⟨C, hCsa⟩ : selfAdjoint (H →L[ℂ] H)) ∈ upperBounds (Set.range A) := by
+    rintro _ ⟨i, rfl⟩
+    exact le_of_tendsto_trace_smul (fun _ ↦ tendsto_const_nhds) hC
+      (Eventually.mono (hl (eventually_ge_atTop i)) fun _ hj ↦ hA hj)
+  exact le_antisymm hup (hB.2 hC')
+
+/-- If an increasing family of self-adjoint operators `Aᵢ` has the supremum `B`, then `tr (Aᵢ T)`
+tends to `tr (B T)` for every trace-class operator `T`. -/
+lemma tendsto_trace_smul_of_isLUB [Nonempty ι] (hA : Monotone A)
+    (hB : IsLUB (Set.range A) B) (T : TraceClass H) :
+    Tendsto (fun i ↦ trace ((A i : H →L[ℂ] H) • T)) atTop
+      (𝓝 (trace ((B : H →L[ℂ] H) • T))) := by
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  refine (tendsto_iff_ultrafilter _ _ _).mpr ?_
+  intro U hU
+  obtain ⟨C, hC⟩ := exists_tendsto_trace_smul (A := fun i ↦ (A i : H →L[ℂ] H))
+    (Eventually.mono (hU (eventually_ge_atTop i₀)) fun i hi ↦
+      IsSelfAdjoint.norm_le_max_of_le_of_le (Subtype.coe_le_coe.mpr (hA hi))
+        (Subtype.coe_le_coe.mpr (hB.1 (Set.mem_range_self i))) (A i).2)
+  rw [← eq_of_isLUB_of_tendsto_trace_smul hA hB hU hC]
+  exact hC T
+
+/-- If `tr (Aᵢ T)` tends to `tr (B T)` for every trace-class operator `T` along an increasing family
+of self-adjoint operators `Aᵢ`, then `B` is the supremum of the family. -/
+lemma isLUB_of_tendsto_trace_smul [IsDirectedOrder ι] [Nonempty ι] (hA : Monotone A)
+    (h : ∀ T : TraceClass H, Tendsto (fun i ↦ trace ((A i : H →L[ℂ] H) • T)) atTop
+      (𝓝 (trace ((B : H →L[ℂ] H) • T)))) : IsLUB (Set.range A) B :=
+  ⟨Set.forall_mem_range.mpr fun i ↦ le_of_tendsto_trace_smul (fun _ ↦ tendsto_const_nhds) h
+      ((eventually_ge_atTop i).mono fun _ hj ↦ hA hj),
+    fun _ hC ↦ le_of_tendsto_trace_smul h (fun _ ↦ tendsto_const_nhds)
+      (.of_forall fun i ↦ hC ⟨i, rfl⟩)⟩
+
+/-! ## C. Positive operators as suprema of rank-one operators -/
+
+/-- For a Hilbert basis `bᵢ` the positive operator `C⋆ C` is the supremum of the finite sums of the
+rank-one operators `|C⋆ bᵢ⟩⟨C⋆ bᵢ|`. -/
+lemma isLUB_sum_selfRankOne {ι : Type*} (b : HilbertBasis ι ℂ H) (C : H →L[ℂ] H) :
+    IsLUB (Set.range fun s : Finset ι ↦ ∑ i ∈ s, selfRankOne (star C (b i)))
+      ⟨star C * C, .star_mul_self C⟩ := by
+  refine isLUB_of_tendsto_trace_smul
+    (Finset.sum_mono_set_of_nonneg fun _ ↦ selfRankOne_nonneg _) fun T ↦ ?_
+  have h := hasSum_trace (mulRight (star C) (C • T)) b
+  rw [trace_mulRight, ← mul_smul] at h
+  simpa [HasSum, Finset.sum_smul, trace_rankOne_smul, star_eq_adjoint, adjoint_inner_left] using h
+
+/-! ## D. Increasing sequences on a separable Hilbert space -/
+
+/-- A limit along a directed order is the limit along an increasing sequence. -/
+lemma exists_seq_monotone_tendsto {α β : Type*} [Preorder α] [IsDirectedOrder α] [Nonempty α]
+    {l : Filter β} [l.IsCountablyGenerated] {f : α → β} (h : Tendsto f atTop l) :
+    ∃ u : ℕ → α, Monotone u ∧ Tendsto (f ∘ u) atTop l := by
+  obtain ⟨s, hs⟩ := l.exists_antitone_basis
+  choose a ha using fun n ↦ eventually_atTop.mp (h.eventually (hs.mem n))
+  choose c hl hr using exists_ge_ge (α := α)
+  let u : ℕ → α := Nat.rec (a 0) fun n x ↦ c x (a (n + 1))
+  exact ⟨u, monotone_nat_of_le_succ fun _ ↦ hl _ _,
+    hs.tendsto fun n ↦ ha n _ (by cases n <;> simp [u, hr])⟩
+
+/-- On a separable Hilbert space the order of operators is tested on a dense sequence of vectors. -/
+lemma le_iff_trace_smul_rankOne_denseSeq_le [SeparableSpace H] {A B : H →L[ℂ] H} :
+    A ≤ B ↔ ∀ n, trace (A • rankOne (denseSeq H n) (denseSeq H n)) ≤
+      trace (B • rankOne (denseSeq H n) (denseSeq H n)) := by
+  simp_rw [← sub_nonneg (b := A), nonneg_iff_trace_smul_rankOne_nonneg, trace_smul_rankOne,
+    ← sub_nonneg (b := ⟪_, A _⟫_ℂ), ← inner_sub_right, ← sub_apply]
+  refine ⟨fun h n ↦ h _, fun h x ↦ (denseRange_denseSeq H).induction_on x ?_ h⟩
+  exact isClosed_le continuous_const (continuous_id.inner (B - A).continuous)
+
+/-- On a separable Hilbert space a directed set of self-adjoint operators contains an increasing
+sequence with the same supremum. -/
+lemma exists_monotone_isLUB [SeparableSpace H] {d : Set (selfAdjoint (H →L[ℂ] H))}
+    (hd : d.Nonempty) (hdir : DirectedOn (· ≤ ·) d) (hB : IsLUB d B) :
+    ∃ u : ℕ → selfAdjoint (H →L[ℂ] H), Monotone u ∧ (∀ n, u n ∈ d) ∧ IsLUB (Set.range u) B := by
+  have := hdir.isDirectedOrder
+  have := hd.to_subtype
+  obtain ⟨u, hu, hlim⟩ := exists_seq_monotone_tendsto (tendsto_pi_nhds.mpr fun n ↦
+    tendsto_trace_smul_of_isLUB (Subtype.val_monotone (· ∈ d)) (by simpa using hB)
+      (rankOne (denseSeq H n) (denseSeq H n)))
+  exact ⟨fun n ↦ u n, hu, fun n ↦ (u n).2, Set.forall_mem_range.mpr fun n ↦ hB.1 (u n).2,
+    fun C hC ↦ le_iff_trace_smul_rankOne_denseSeq_le.mpr <| Pi.le_def.mp <|
+      le_of_tendsto' hlim fun k ↦ le_iff_trace_smul_rankOne_denseSeq_le.mp (hC ⟨k, rfl⟩)⟩
+
+end ContinuousLinearMap.TraceClass

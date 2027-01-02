@@ -180,7 +180,7 @@ lemma covariantRiemann_skew_last {d : ℕ} (C : CoordinateMetric d) (x : SpaceTi
     {C.covariantRiemann x | ρ σ μ ν = -(C.covariantRiemann x | ρ σ ν μ)}ᵀ := by
   apply (Tensor.basis _).repr.injective
   ext b
-  simp only [permT_basis_repr_symm_apply, map_neg, Finsupp.coe_neg, Pi.neg_apply,
+  simp only [permT_basis_repr_symm_apply, map_neg, FunLike.coe_neg, Pi.neg_apply,
     basisIdxCongr_const, Equiv.refl_apply, covariantRiemann_basis_repr_apply]
   exact C.covariantRiemannComp_skew_last x (b 0) (b 1) (b 2) (b 3)
 
@@ -203,10 +203,10 @@ lemma covariantRiemann_first_bianchi {d : ℕ} (C : CoordinateMetric d) (x : Spa
       C.covariantRiemann x | ρ ν σ μ}ᵀ = 0 := by
   apply (Tensor.basis _).repr.injective
   ext b
-  simp only [map_add, Finsupp.coe_add, Pi.add_apply, map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  simp only [map_add, FunLike.coe_add, Pi.add_apply, map_zero, FunLike.coe_zero, Pi.zero_apply,
     permT_basis_repr_symm_apply, basisIdxCongr_const, Equiv.refl_apply,
     covariantRiemann_basis_repr_apply]
-  repeat rw [IsReindexing.inv_cycle3]
+  repeat rw [IsReindexing.inv_cycle_last_three_eq]
   rw [← add_assoc]
   exact C.covariantRiemannComp_first_bianchi x (b 0) (b 1) (b 2) (b 3)
 
@@ -305,7 +305,7 @@ lemma covariantRiemann_skew_first {d : ℕ} (C : CoordinateMetric d) {x : SpaceT
     {C.covariantRiemann x | ρ σ μ ν = -(C.covariantRiemann x | σ ρ μ ν)}ᵀ := by
   apply (Tensor.basis _).repr.injective
   ext b
-  simp only [permT_basis_repr_symm_apply, map_neg, Finsupp.coe_neg, Pi.neg_apply,
+  simp only [permT_basis_repr_symm_apply, map_neg, FunLike.coe_neg, Pi.neg_apply,
     basisIdxCongr_const, Equiv.refl_apply, covariantRiemann_basis_repr_apply]
   exact C.covariantRiemannComp_skew_first hdom hgC2 (b 0) (b 1) (b 2) (b 3)
 

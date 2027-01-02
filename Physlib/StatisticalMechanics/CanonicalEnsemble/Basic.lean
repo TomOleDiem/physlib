@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Physlib.Thermodynamics.Temperature.Basic
+public import Batteries.Linter.Basic
+public import Batteries.Linter.Misc
 /-!
 # Canonical Ensemble: Core Definitions
 
@@ -533,6 +535,10 @@ noncomputable def meanSquareEnergy (T : Temperature) : ℝ :=
 noncomputable def energyVariance (T : Temperature) : ℝ :=
   ∫ i, (𝓒.energy i - 𝓒.meanEnergy kB T)^2 ∂ 𝓒.μProd kB T
 
+/-- The energy variance is non-negative, as it is the integral of a square. -/
+lemma energyVariance_nonneg (T : Temperature) : 0 ≤ 𝓒.energyVariance kB T :=
+  integral_nonneg fun _ => sq_nonneg _
+
 variable {kB} in
 lemma meanEnergy_add {T : Temperature}
     [IsFiniteMeasure (𝓒1.μBolt kB T)] [IsFiniteMeasure (𝓒.μBolt kB T)]
@@ -727,7 +733,7 @@ lemma helmholtzFreeEnergy_nsmul
   simp only [helmholtzFreeEnergy, partitionFunction_nsmul, Real.log_pow]
   ring
 
-/-- The dimensionless physical probability density. This is is the probability density w.r.t. the
+/-- The dimensionless physical probability density. This is the probability density w.r.t. the
 measure, obtained by dividing the phase space measure by the fundamental unit `h^dof`, making the
 probability density `ρ_phys = ρ_math * h^dof` dimensionless. -/
 noncomputable def physicalProbability (T : Temperature) (i : ι) : ℝ :=

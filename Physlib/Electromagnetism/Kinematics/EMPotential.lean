@@ -222,7 +222,7 @@ lemma ofPotentials_eq_add {d} (c : SpeedOfLight) (ϕ : Time → Space d → ℝ)
   match i with
   | Sum.inl 0 | Sum.inr _ => simp [ofPotentials, ofScalarPotential, ofVectorPotential]
 
-/-- The creation of of an electromagnetic potential from static potentials. -/
+/-- The creation of an electromagnetic potential from static potentials. -/
 noncomputable def ofStaticPotentials {d} (c : SpeedOfLight) (ϕ : Space d → ℝ)
     (A : Space d → EuclideanSpace ℝ (Fin d)) : ElectromagneticPotential d :=
   ofStaticScalarPotential c ϕ + ofStaticVectorPotential c A
@@ -620,10 +620,10 @@ lemma tensorDeriv_eval_eq {d} {A : ElectromagneticPotential d} (hA : Differentia
       simp
     simp [Pure.basisVector, h1, Finsupp.single_apply]
     by_cases hμ : b 0 = μ <;> by_cases hν : b 1 = ν <;>
-    simp_all [Equiv.eq_symm_apply, show e b = (b 0, b 1) from rfl]
-  · simp only [map_zero, Finsupp.coe_zero, Pi.zero_apply]
-  · simp only [map_smul, h, smul_eq_mul, Finsupp.coe_smul, Pi.smul_apply]
-  · simp only [map_add, h1, h2, Finsupp.coe_add, Pi.add_apply]
+    simp_all [Equiv.eq_symm_apply, show e b = (b 0, b 1) from rfl, eq_comm]
+  · simp only [map_zero, FunLike.coe_zero, Pi.zero_apply]
+  · simp only [map_smul, h, smul_eq_mul, FunLike.coe_smul, Pi.smul_apply]
+  · simp only [map_add, h1, h2, FunLike.coe_add, Pi.add_apply]
 
 @[simp]
 lemma deriv_basis_repr_apply {d} {μν : (Fin 1 ⊕ Fin d) × (Fin 1 ⊕ Fin d)}

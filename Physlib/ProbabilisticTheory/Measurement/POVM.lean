@@ -6,6 +6,7 @@ Authors: Tom Ole Diem
 module
 
 public import Physlib.ProbabilisticTheory.Measurement.Basic
+public import Physlib.ProbabilisticTheory.Classical.Channel
 
 /-!
 # Positive operator-valued measures
@@ -75,8 +76,9 @@ noncomputable def povm : P.POVM X where
   effect := M.effect
   effect_top := Subtype.ext (by simp)
   effect_union h := by simp [indicator_union h]
-  isLUB_effect_iUnion hs := M.isNormal _ _ ((Subtype.mono_coe _).comp (monotone_indicator.comp hs))
-    (isLUB_indicator_iUnion hs)
+  isLUB_effect_iUnion hs :=
+    M.isNormal _ _ ((Subtype.val_monotone _).comp (monotone_indicator.comp hs))
+      (isLUB_indicator_iUnion hs)
 
 /-- A measurement is determined by its POVM. -/
 lemma povm_injective : Injective (povm : P.Measurement X → P.POVM X) := by

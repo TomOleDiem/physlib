@@ -101,7 +101,7 @@ def IsMassWeightPoly : Prop :=
   `4 + 2 |l|` and the towers of `n` covariant derivatives of a species of mass weight `c`, and of
   its conjugate, have weight `c + 2 n`. -/
 lemma isMassWeightPoly_of
-    (hF : ∀ (l : List (Fin 1 ⊕ Fin 3)) (μ ν : Fin 1 ⊕ Fin 3) (φ : Module.Dual ℝ G.lieSubalgebra),
+    (hF : ∀ (l : List (Fin 1 ⊕ Fin 3)) (μ ν : Fin 1 ⊕ Fin 3) (φ : Module.Dual ℝ G.lieAlgebra),
       P (covFieldStrength T l μ ν φ)
         = Polynomial.monomial (4 + 2 * l.length) (covFieldStrength T l μ ν φ))
     (hψ : ∀ (i : T.FermionSpecies) {n : ℕ} (l : Fin n → (Fin 1 ⊕ Fin 3))
@@ -237,6 +237,7 @@ lemma massWeightComponent_of_mem {w : ℕ} {x : T.LocalCovFieldAlgebra}
     (hx : x ∈ massWeightSubmodule P w) (k : ℕ) :
     massWeightComponent P k x = if w = k then x else 0 := by
   rw [massWeightComponent_apply, mem_massWeightSubmodule_iff.1 hx, Polynomial.coeff_monomial_apply]
+  exact if_congr eq_comm rfl rfl
 
 lemma massWeightComponent_self {w : ℕ} {x : T.LocalCovFieldAlgebra}
     (hx : x ∈ massWeightSubmodule P w) : massWeightComponent P w x = x := by

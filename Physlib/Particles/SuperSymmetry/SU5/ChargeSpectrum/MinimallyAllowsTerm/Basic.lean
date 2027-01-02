@@ -157,7 +157,7 @@ lemma minimallyAllowsTerm_iff_powerset_filter_eq :
 
 ### A.5. Minimally allows term iff powerset allowing term has cardinal one
 
-A charge spectrum `x` minimally allows a term `T` if and only the
+A charge spectrum `x` minimally allows a term `T` if and only if
 the number of members of its powerset which allow `T` is one.
 
 -/
@@ -199,7 +199,7 @@ If a charge spectrum `x` allows a term `T`, then it has a subset which minimally
 lemma subset_minimallyAllowsTerm_of_allowsTerm
     (hx : x.AllowsTerm T) : ∃ y ∈ powerset x, y.MinimallyAllowsTerm T := by
   have hPresent : (x.powerset.filter (fun y => y.AllowsTerm T)) ≠ ∅ := by
-    rw [← @Finset.nonempty_iff_ne_empty]
+    rw [Finset.ne_empty_iff_nonempty]
     use x
     simp [hx]
   obtain ⟨y, h1, h2⟩ := min_exists (x.powerset.filter (fun y => y.AllowsTerm T)) hPresent

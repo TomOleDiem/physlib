@@ -65,7 +65,7 @@ For a time-independent differentiable observable along a differentiable Hamilton
 a vanishing Poisson bracket with the Hamiltonian implies zero time derivative. [6] A smooth
 autonomous Hamiltonian Poisson-commutes with itself and has zero time derivative along its
 Hamiltonian trajectories. [5][6] These quantities are constant on connected time intervals,
-giving energy conservation in the autonomous case. [20]
+giving energy conservation in the autonomous case. [20][23]
 
 On a finite-dimensional real symplectic vector space, an affine infinitesimally symplectic Lie
 algebra action has a moment map whose components generate the action's vector fields through
@@ -97,7 +97,7 @@ domain gives central-force Liouville integrability. [TODO]
 
 A point particle of positive mass m in a Euclidean configuration space with a smooth potential V
 has Lagrangian L(q, v) = m ‖v‖²/2 − V(q) and Hamiltonian H(p, q) = ‖p‖²/(2m) + V(q), linked by
-the momentum p = m v. [TODO]
+the momentum p = m v. [24]
 
 ## Lean References
 
@@ -146,6 +146,11 @@ the momentum p = m v. [TODO]
     `poissonBracket_momentum_momentum`
 22. Physlib/ClassicalMechanics/HarmonicOscillator/Basic.lean —
     `HarmonicOscillator.toHamiltonianSystem`
+23. Physlib/ClassicalMechanics/HamiltonianMechanics/PoissonBracket.lean —
+    `hamiltonian_eq_along_trajectory`
+24. Physlib/ClassicalMechanics/PointParticle/Potential.lean — `ParticleInPotential.lagrangian`,
+    `ParticleInPotential.hamiltonian`, `ParticleInPotential.gradient_lagrangian_velocity`,
+    `ParticleInPotential.hamiltonian_eq_legendre`
 
 ## References
 

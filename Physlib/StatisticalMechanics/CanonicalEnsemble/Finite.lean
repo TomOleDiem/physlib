@@ -6,6 +6,7 @@ Authors: Matteo Cipollina, Joseph Tooby-Smith
 module
 
 public import Physlib.StatisticalMechanics.CanonicalEnsemble.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 /-!
 # Finite Canonical Ensemble
 
@@ -35,6 +36,9 @@ The main results proved in this file are:
   correction terms from the general theory vanish under the `IsFinite` assumptions.
 - The **fluctuation-dissipation theorem** in the form `C_V = Var(E) / (k_B T²)`, which connects the
   heat capacity `C_V` to the variance of energy fluctuations, is formally proven for these systems.
+- The **maximum entropy principle**: the canonical distribution has the largest entropy among all
+  distributions with the same mean energy.
+- With a unique ground state, the distribution concentrates on it and entropy vanishes as `T → 0⁺`.
 
 This file also confirms that the `IsFinite` property is preserved under the composition of
 systems (addition, `nsmul`, and `congr`).
@@ -245,6 +249,27 @@ lemma partitionFunction_pos_finite
         IsFinite.phase_space_unit_eq_one (𝓒:=𝓒), pow_zero]
     using mathematicalPartitionFunction_pos_finite kB (𝓒:=𝓒) (T:=T)
 
+/-- The Helmholtz free energy of a finite canonical ensemble at positive temperature is at most
+the energy of every microstate, and so at most the ground-state energy. This holds because the
+partition function is at least the Boltzmann factor of any single microstate. -/
+lemma helmholtzFreeEnergy_le_energy [MeasurableSingletonClass ι] [IsFinite 𝓒]
+    (T : Temperature) (hT : 0 < T.val) (i : ι) :
+    𝓒.helmholtzFreeEnergy kB T ≤ 𝓒.energy i := by
+  have hle : exp (- T.β kB * 𝓒.energy i) ≤ 𝓒.partitionFunction kB T := by
+    rw [partitionFunction_of_fintype]
+    exact Finset.single_le_sum (f := fun j => exp (- T.β kB * 𝓒.energy j))
+      (fun j _ => (exp_pos _).le) (Finset.mem_univ i)
+  have hlog := Real.log_le_log (exp_pos _) hle
+  rw [log_exp] at hlog
+  have hT' : (0 : ℝ) < T.val := by exact_mod_cast hT
+  have hkβT : T.val * ((kB : ℝ) * (T.β kB : ℝ)) = 1 := by
+    rw [kB_mul_beta kB T hT, mul_one_div, div_self hT'.ne']
+  have hmul := mul_le_mul_of_nonneg_left hlog (mul_pos kB.val_pos hT').le
+  rw [show (kB : ℝ) * T.val * (- T.β kB * 𝓒.energy i) = - 𝓒.energy i by
+    linear_combination (- 𝓒.energy i) * hkβT] at hmul
+  rw [helmholtzFreeEnergy_def]
+  linarith
+
 /-- Finite specialization: non-negativity (indeed positivity) of probabilities. -/
 lemma probability_nonneg_finite
     [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι] (T : Temperature) (i : ι) :
@@ -262,6 +287,39 @@ lemma sum_probability_eq_one
   simp_rw [probability, ← Finset.sum_div, ← mathematicalPartitionFunction_of_fintype]
   exact div_self hZne
 
+/-- For any distribution `p` on the microstates with `∑ᵢ pᵢ = 1`,
+`∑ᵢ pᵢ log qᵢ = -β ∑ᵢ Eᵢ pᵢ - log Z`, where `qᵢ` is the canonical probability of microstate `i`,
+`Eᵢ` its energy and `Z` the partition function. -/
+lemma sum_mul_log_probability [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι]
+    (T : Temperature) (p : ι → ℝ) (hp1 : ∑ i, p i = 1) :
+    ∑ i, p i * log (𝓒.probability kB T i) =
+      -(T.β kB : ℝ) * ∑ i, 𝓒.energy i * p i - log (𝓒.mathematicalPartitionFunction kB T) := by
+  simp_rw [log_probability, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp1, one_mul,
+    Finset.mul_sum]
+  congr 1
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- Gibbs' inequality: for any probability distribution `p` on the microstates,
+`∑ᵢ pᵢ log qᵢ ≤ ∑ᵢ pᵢ log pᵢ`, where `qᵢ` is the canonical probability of microstate `i`. -/
+lemma sum_mul_log_probability_le [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι]
+    (T : Temperature) (p : ι → ℝ) (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
+    ∑ i, p i * log (𝓒.probability kB T i) ≤ ∑ i, p i * log (p i) := by
+  have hq := probability_pos kB 𝓒 T
+  have key (i : ι) : p i * log (𝓒.probability kB T i) - p i * log (p i) ≤
+      𝓒.probability kB T i - p i := by
+    rcases (hp0 i).eq_or_lt with h | h
+    · rw [← h]
+      simpa using (hq i).le
+    · rw [← mul_sub, ← log_div (hq i).ne' h.ne']
+      calc p i * log (𝓒.probability kB T i / p i)
+          ≤ p i * (𝓒.probability kB T i / p i - 1) :=
+            mul_le_mul_of_nonneg_left (log_le_sub_one_of_pos (div_pos (hq i) h)) h.le
+        _ = 𝓒.probability kB T i - p i := by field_simp
+  have hsum := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => key i
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, sum_probability_eq_one, hp1,
+    sub_self] at hsum
+  linarith
+
 /-- The entropy of a finite canonical ensemble (Shannon entropy) is non-negative. -/
 lemma entropy_nonneg [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι] (T : Temperature) :
     0 ≤ 𝓒.shannonEntropy kB T := by
@@ -271,6 +329,20 @@ lemma entropy_nonneg [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι]
         Real.log_nonpos (probability_nonneg_finite kB 𝓒 T i) (probability_le_one kB 𝓒 T i)⟩
   rw [shannonEntropy, neg_mul, neg_nonneg]
   exact mul_nonpos_iff.2 <| Or.inl ⟨kB.val_pos.le, hsum⟩
+
+/-- The entropy of a finite canonical ensemble with `N` microstates is at most `kB log N`, which is
+  the entropy of `N` equally likely microstates. This is Jensen's inequality for the logarithm. -/
+lemma shannonEntropy_le_log_card [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι]
+    (T : Temperature) : 𝓒.shannonEntropy kB T ≤ kB * log (Fintype.card ι) := by
+  have hpos := probability_pos kB 𝓒 T
+  have hjensen := strictConcaveOn_log_Ioi.concaveOn.le_map_sum (t := Finset.univ)
+    (p := fun i => (𝓒.probability kB T i)⁻¹) (fun i _ => (hpos i).le)
+    (sum_probability_eq_one kB 𝓒 T) (fun i _ => inv_pos.2 (hpos i))
+  simp only [smul_eq_mul, log_inv, mul_neg, Finset.sum_neg_distrib,
+    mul_inv_cancel₀ (hpos _).ne', Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    mul_one] at hjensen
+  rw [shannonEntropy, neg_mul, ← mul_neg]
+  exact mul_le_mul_of_nonneg_left hjensen kB.val_pos.le
 
 lemma shannonEntropy_eq_differentialEntropy
     [MeasurableSingletonClass ι] [IsFinite 𝓒] (T : Temperature) :
@@ -486,6 +558,111 @@ theorem fluctuation_dissipation_theorem_finite
   exact CanonicalEnsemble.fluctuation_dissipation_energy_parametric kB 𝓒 T hT_pos
     (by simp_all only [NNReal.coe_pos, neg_neg, β₀]) h_diff_U_beta
 
+/-- The heat capacity of a finite canonical ensemble is non-negative at positive temperature.
+By the fluctuation-dissipation theorem it is the energy variance divided by `k_B T²`. -/
+lemma heatCapacity_nonneg
+    [MeasurableSingletonClass ι] [𝓒.IsFinite] (T : Temperature) (hT_pos : 0 < T.val) :
+    0 ≤ 𝓒.heatCapacity kB T := by
+  rw [fluctuation_dissipation_theorem_finite kB 𝓒 T hT_pos]
+  exact div_nonneg (energyVariance_nonneg kB 𝓒 T) (mul_nonneg kB.val_nonneg (sq_nonneg _))
+
 end FluctuationsFinite
+
+/-! ## The maximum entropy principle -/
+
+section MaximumEntropy
+
+variable [MeasurableSingletonClass ι] [IsFinite 𝓒] [Nonempty ι]
+
+/-- The maximum entropy principle: among all probability distributions `p` on the microstates
+with the same mean energy as the canonical ensemble at temperature `T`, the canonical
+distribution has the largest entropy `-k_B ∑ᵢ pᵢ log pᵢ`, where `pᵢ` is the probability that `p`
+gives to microstate `i` and `k_B` is Boltzmann's constant. This includes `T = 0`, where `β = 0`
+and the canonical distribution is uniform. -/
+theorem maximum_entropy_principle (T : Temperature) (p : ι → ℝ) (hp0 : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) (hE : ∑ i, 𝓒.energy i * p i = 𝓒.meanEnergy kB T) :
+    -(kB : ℝ) * ∑ i, p i * log (p i) ≤ 𝓒.shannonEntropy kB T := by
+  have h := mul_le_mul_of_nonneg_left (sum_mul_log_probability_le kB 𝓒 T p hp0 hp1) kB.val_pos.le
+  rw [sum_mul_log_probability kB 𝓒 T p hp1, hE] at h
+  rw [shannonEntropy_eq_differentialEntropy,
+    differentialEntropy_eq_kB_beta_meanEnergy_add_kB_log_mathZ kB 𝓒 T .of_finite]
+  linarith
+
+end MaximumEntropy
+
+/-! ## Zero-temperature limit -/
+
+section ZeroTemperatureLimit
+
+open Filter Topology
+
+variable [MeasurableSingletonClass ι] [IsFinite 𝓒] (i₀ : ι)
+  (hmin : ∀ j, j ≠ i₀ → 𝓒.energy i₀ < 𝓒.energy j)
+
+include hmin
+
+/-- The probability of each excited state tends to zero as `T → 0⁺`. -/
+lemma tendsto_probability_excited_state (j : ι) (hj : j ≠ i₀) :
+    Tendsto (fun T : Temperature => 𝓒.probability kB T j) (𝓝[≠] 0) (𝓝 0) := by
+  let : Nonempty ι := ⟨i₀⟩
+  have hβ := NNReal.tendsto_coe_atTop.2 (tendsto_β_nhdsWithin_zero kB)
+  have hgap := hβ.atTop_mul_const_of_neg (sub_neg.mpr (hmin j hj))
+  refine squeeze_zero (fun T => 𝓒.probability_nonneg_finite kB T j) ?_
+    (tendsto_exp_atBot.comp hgap)
+  intro T
+  have h := log_nonpos (𝓒.probability_nonneg_finite kB T i₀) (𝓒.probability_le_one kB T i₀)
+  apply le_exp_of_log_le
+  rw [log_probability] at h ⊢
+  linarith only [h]
+
+/-- The probability of the unique ground state tends to one as `T → 0⁺`. -/
+lemma tendsto_probability_unique_ground_state :
+    Tendsto (fun T : Temperature => 𝓒.probability kB T i₀) (𝓝[≠] 0) (𝓝 1) := by
+  classical
+  let : Nonempty ι := ⟨i₀⟩
+  let p := fun j (T : Temperature) => 𝓒.probability kB T j
+  have hsum := tendsto_finsetSum (f := p) (a := fun _ => 0) (Finset.univ.erase i₀)
+    (fun j hj => 𝓒.tendsto_probability_excited_state kB i₀ hmin j (Finset.ne_of_mem_erase hj))
+  rw [Finset.sum_const_zero] at hsum
+  have h := (tendsto_const_nhds (x := (1 : ℝ))).sub hsum
+  rw [sub_zero] at h
+  refine h.congr fun T => sub_eq_of_eq_add ?_
+  exact ((Finset.add_sum_erase Finset.univ (𝓒.probability kB T) (Finset.mem_univ i₀)).trans
+    (𝓒.sum_probability_eq_one kB T)).symm
+
+/-- The mean energy tends to the energy of the unique ground state as `T → 0⁺`. -/
+lemma tendsto_meanEnergy_unique_ground_state :
+    Tendsto (fun T : Temperature => 𝓒.meanEnergy kB T) (𝓝[≠] 0) (𝓝 (𝓒.energy i₀)) := by
+  classical
+  simp_rw [meanEnergy_of_fintype]
+  have h : (∑ j : ι, if j = i₀ then 𝓒.energy i₀ else 0) = 𝓒.energy i₀ := by simp
+  rw [← h]
+  refine tendsto_finsetSum _ fun j _ => ?_
+  by_cases hj : j = i₀
+  · subst j
+    simpa using (𝓒.tendsto_probability_unique_ground_state kB i₀ hmin).const_mul (𝓒.energy i₀)
+  simpa [hj] using (𝓒.tendsto_probability_excited_state kB i₀ hmin j hj).const_mul (𝓒.energy j)
+
+/-- For a unique ground state, the Shannon entropy tends to zero as `T → 0⁺`. -/
+lemma tendsto_shannonEntropy_unique_ground_state :
+    Tendsto (fun T : Temperature => 𝓒.shannonEntropy kB T) (𝓝[≠] 0) (𝓝 0) := by
+  let p := fun j (T : Temperature) => 𝓒.probability kB T j
+  have h (j : ι) : Tendsto (fun T => p j T * log (p j T)) (𝓝[≠] 0) (𝓝 0) := by
+    by_cases hj : j = i₀
+    · subst j
+      simpa only [Function.comp_def, log_one, mul_zero] using
+        (continuous_mul_log.tendsto 1).comp (𝓒.tendsto_probability_unique_ground_state kB i₀ hmin)
+    simpa only [Function.comp_def, zero_mul] using
+      (continuous_mul_log.tendsto 0).comp (𝓒.tendsto_probability_excited_state kB i₀ hmin j hj)
+  simpa only [entropy_of_fintype, Finset.sum_const_zero, mul_zero] using
+    (tendsto_finsetSum Finset.univ (fun j _ => h j)).const_mul (-(kB : ℝ))
+
+/-- For a unique ground state, the thermodynamic entropy tends to zero as `T → 0⁺`. -/
+lemma tendsto_thermodynamicEntropy_unique_ground_state :
+    Tendsto (fun T : Temperature => 𝓒.thermodynamicEntropy kB T) (𝓝[≠] 0) (𝓝 0) := by
+  simp_rw [thermodynamicEntropy_eq_shannonEntropy]
+  exact 𝓒.tendsto_shannonEntropy_unique_ground_state kB i₀ hmin
+
+end ZeroTemperatureLimit
 
 end CanonicalEnsemble

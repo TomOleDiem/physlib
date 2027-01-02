@@ -83,7 +83,7 @@ lemma matterField_V : matterField.V = HiggsVec := rfl
 
 /-- The action of the gauge algebra of the matter field is the action matrix of its matrix
   representation. -/
-lemma matterField_repAlgebra (c : globalGaugeGroup.lieSubalgebra) :
+lemma matterField_repAlgebra (c : globalGaugeGroup.lieAlgebra) :
     matterField.repAlgebra c = MatrixRep.valEnd tensorEquiv (derivMat gaugeRep c) :=
   ofMatrixRep_repAlgebra _ _ _ _ _ c
 
@@ -118,12 +118,12 @@ lemma matterField_repLorentz_eq (Λ : SL(2,ℂ)) :
       tensorEquiv.symm.toLinearMap =
       (LinearMap.id : HiggsVec →ₗ[ℂ] HiggsVec) ∘ₗ tensorEquiv.symm.toLinearMap :=
     TensorProduct.ext' fun s w => by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         MatrixRep.repLorentz_apply_symm_tmul]
       simp
   refine LinearMap.ext fun (v : HiggsVec) => ?_
   have h' := LinearMap.congr_fun h (tensorEquiv v)
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] at h'
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] at h'
   exact h'
 
 /-- The action of the gauge group on the matter field of the Higgs, through
